@@ -1,0 +1,158 @@
+@{
+    ViewData["Title"] = "Kurumsal Teklif - Proje Özeti";
+    var proposalId = ViewBag.ProposalId as string;
+}
+
+<div class="container-fluid corporate-scope">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            @{ ViewBag.ProposalId = proposalId; }
+            <partial name="CorporateStepsSidebar" />
+        </div>
+        <div class="col-12 col-lg-9">
+            <div class="card shadow-sm compact-card">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Proje Özeti</h3>
+                </div>
+                <div class="card-body">
+                    <form id="corporateSummaryForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="ProposalId" value="@proposalId" />
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Proje Açıklaması</label>
+                            <textarea class="form-control" id="ProjectDescription" rows="4" placeholder="Metni buraya giriniz..."></textarea>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">İhtiyaç veya Fırsat Beyanı</label>
+                            <textarea class="form-control" id="StatementOfNeedOrOpportunity" rows="4" placeholder="Metni buraya giriniz..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">İş Hedef(ler)i</label>
+                            <div class="table-responsive">
+                                <table class="table table-bordered" id="objectivesTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width:40%">Hedef</th>
+                                            <th>Stratejik Girişimler/İş Problemleri ile Uyum</th>
+                                            <th style="width:80px" class="text-center">
+                                                <button type="button" class="btn btn-sm btn-primary" id="addRow">+</button>
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><input type="text" class="form-control objective" placeholder="Metni buraya giriniz..."></td>
+                                            <td><input type="text" class="form-control alignment" placeholder="Metni buraya giriniz..."></td>
+                                            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger removeRow">x</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+                            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                            <button type="button" id="saveBtn" class="btn btn-primary">Kaydet ve Devam Et</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .compact-card .form-label{margin-bottom:.35rem}
+    .compact-card textarea,.compact-card input{border-radius:10px}
+    .compact-card .card-body{padding:1rem}
+    .stepper .list-group-item{border:0;padding:.75rem 1rem}
+    .stepper .active-step{background:#f8fafc}
+    @@media (max-width: 991.98px){
+        .stepper{position:relative}
+    }
+    @@media (min-width: 1200px){
+        .compact-card .card-body{padding:1.25rem}
+    }
+</style>
+
+@section Scripts{
+<script>
+    (function(){
+        const addRowBtn = document.getElementById('addRow');
+        const tableBody = document.querySelector('#objectivesTable tbody');
+        addRowBtn.addEventListener('click', function(){
+            const tr = document.createElement('tr');
+            tr.innerHTML = '<td><input type="text" class="form-control objective" placeholder="Metni buraya giriniz..."></td>'+
+                           '<td><input type="text" class="form-control alignment" placeholder="Metni buraya giriniz..."></td>'+
+                           '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger removeRow">x</button></td>';
+            tableBody.appendChild(tr);
+        });
+
+        tableBody.addEventListener('click', function(e){
+            if(e.target && e.target.classList.contains('removeRow')){
+                const rows = tableBody.querySelectorAll('tr');
+                if(rows.length > 1){
+                    e.target.closest('tr').remove();
+                }
+            }
+        });
+
+        async function loadExisting(){
+            const proposalId = document.getElementById('ProposalId').value;
+            const res = await fetch('@Url.Action("CreateCorporateSummary","Proposals")?proposalId=' + encodeURIComponent(proposalId));
+            const data = await res.json();
+            if(data && data.success && data.data){
+                document.getElementById('ProjectDescription').value = data.data.projectDescription || '';
+                document.getElementById('StatementOfNeedOrOpportunity').value = data.data.statementOfNeedOrOpportunity || '';
+                if(Array.isArray(data.data.businessObjectives) && data.data.businessObjectives.length){
+                    tableBody.innerHTML = '';
+                    for(const item of data.data.businessObjectives){
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `<td><input type=\"text\" class=\"form-control objective\" value=\"${item.objective ?? ''}\" placeholder=\"Metni buraya giriniz...\"></td>`+
+                                       `<td><input type=\"text\" class=\"form-control alignment\" value=\"${item.alignment ?? ''}\" placeholder=\"Metni buraya giriniz...\"></td>`+
+                                       '<td class=\"text-center\"><button type=\"button\" class=\"btn btn-sm btn-outline-danger removeRow\">x</button></td>';
+                        tableBody.appendChild(tr);
+                    }
+                }
+            }
+        }
+
+        async function save(){
+            const proposalId = document.getElementById('ProposalId').value;
+            const dto = {
+                proposalId: proposalId,
+                projectDescription: document.getElementById('ProjectDescription').value,
+                statementOfNeedOrOpportunity: document.getElementById('StatementOfNeedOrOpportunity').value,
+                businessObjectives: Array.from(document.querySelectorAll('#objectivesTable tbody tr')).map(tr => ({
+                    objective: tr.querySelector('.objective').value,
+                    alignment: tr.querySelector('.alignment').value
+                }))
+            };
+
+            const res = await fetch('@Url.Action("UpsertCorporateSummary","Proposals")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify(dto)
+            });
+            const result = await res.json();
+            if(result && result.success){
+                if(window.setCorporateStepDone){ window.setCorporateStepDone(1); }
+                window.location.href = '@Url.Action("CorporateInitiatorSponsor","Proposals")' + '?id=' + encodeURIComponent(proposalId);
+            } else {
+                alert(result.message || 'Kaydetme sırasında hata oluştu');
+            }
+        }
+
+        document.getElementById('saveBtn').addEventListener('click', save);
+        loadExisting();
+    })();
+</script>
+}
+
+

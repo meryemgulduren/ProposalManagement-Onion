@@ -1,0 +1,316 @@
+﻿@model SO.Application.Features.Commands.ProposalModule.Proposal.CreateProposal.CreateProposalCommandRequest
+
+@{
+    ViewData["Title"] = "Yeni Teklif Oluştur";
+}
+
+<div class="container-fluid">
+    <!-- Creation Form -->
+    <div class="row justify-content-center" style="padding-top: 2rem;">
+        <div class="col-md-8 col-lg-6 col-xl-5">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">
+                        Teklif Bilgileri
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post" id="createProposalForm">
+
+                        <!-- Client Selection -->
+                        <div class="form-group mb-4">
+                            <label asp-for="AccountId" class="form-label fw-bold">
+                                Müşteri Seçin
+                            </label>
+                            <select asp-for="AccountId" id="AccountId" class="form-select" asp-items="ViewBag.Accounts" required>
+                                <option value="">-- Müşteri seçin --</option>
+                            </select>
+                            <span asp-validation-for="AccountId" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Contact Person Selection -->
+                        <div class="form-group mb-4" id="contactPersonGroup" style="display: none;">
+                            <label class="form-label fw-bold">
+                                Kontakt Kişi Seçin
+                            </label>
+                            <select id="ContactPersonId" name="ContactPersonId" class="form-select">
+                                <option value="">-- Kontakt kişi seçin --</option>
+                            </select>
+                            <span class="text-danger small" id="contactPersonError"></span>
+                        </div>
+
+                        <!-- Proposal Name -->
+                        <div class="form-group mb-4">
+                            <div class="floating-input">
+                                <input asp-for="ProposalName" class="form-input" placeholder=" " required />
+                                <label asp-for="ProposalName" class="floating-label">Teklif Adı</label>
+                            </div>
+                            <span asp-validation-for="ProposalName" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Prepared By -->
+                        <div class="form-group mb-4">
+                            <div class="floating-input">
+                                <input asp-for="PreparedBy" class="form-input" placeholder=" " 
+                                       value="@ViewBag.CurrentUserName" required />
+                                <label asp-for="PreparedBy" class="floating-label">Hazırlayan</label>
+                            </div>
+                            <span asp-validation-for="PreparedBy" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="form-group mt-5">
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <a asp-action="Index" class="btn btn-outline-secondary me-md-2">
+                                    İptal
+                                </a>
+                                <button type="submit" class="auth-button" id="submitBtn">
+                                    Teklif Oluştur ve Devam Et
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Login formundaki floating input stiline uyum */
+    .form-input { 
+        width: 100%;
+        padding: 1rem 1rem 0.5rem;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 0.9375rem;
+        transition: all 0.2s ease;
+        background: white;
+        color: #1e293b;
+    }
+    .floating-input { position: relative; }
+    .floating-label {
+        position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+        color: #9ca3af; font-size: 1rem; transition: all 0.2s ease; pointer-events: none; background: white; padding: 0 0.25rem;
+    }
+    .form-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+    .form-input:focus + .floating-label,
+    .form-input:not(:placeholder-shown) + .floating-label { top: 0; font-size: 0.75rem; color: #6b7280; font-weight: 500; }
+
+    .form-control, .form-select { 
+        transition: all 0.3s ease;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        font-size: 1rem;
+        background: #f9fafb;
+        background-image: none !important;
+    }
+    
+    .form-control:focus, .form-select:focus { 
+        border-color: #4a6fa5; 
+        box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.1);
+        background: white;
+        background-image: none !important;
+        outline: none;
+    }
+    
+    .form-control.is-valid, .form-select.is-valid {
+        background-image: none !important;
+        border-color: #e5e7eb !important;
+    }
+    
+    .form-control.is-invalid, .form-select.is-invalid {
+        background-image: none !important;
+        border-color: #e5e7eb !important;
+    }
+    
+    .form-control:valid, .form-select:valid {
+        background-image: none !important;
+    }
+    
+    .form-control:invalid, .form-select:invalid {
+        background-image: none !important;
+    }
+    
+    .form-label {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #374151;
+    }
+    
+    .form-text {
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+        color: #6b7280;
+    }
+    
+    .btn { 
+        font-weight: 600;
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .auth-button { width: 100%; background: #0f172a; color: #ffffff; border: none; padding: 0.875rem 1.5rem; border-radius: 8px; font-size: 0.9375rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .auth-button:hover { background: #1e293b; box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(74, 111, 165, 0.3);
+    }
+    
+    .btn-outline-secondary {
+        border: 2px solid #e5e7eb;
+        color: #6b7280;
+    }
+    
+    .btn-outline-secondary:hover {
+        background: #f9fafb;
+        border-color: #d1d5db;
+        color: #374151;
+    }
+    
+    .card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+    }
+    
+    .card-header {
+        background: white;
+        border-bottom: 1px solid #f1f5f9;
+        border-radius: 20px 20px 0 0 !important;
+        padding: 1.5rem 2rem 1rem;
+    }
+    
+    .card-body {
+        padding: 2rem;
+    }
+    
+    .card-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #0B1426;
+        margin: 0;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .text-danger {
+        font-size: 0.875rem;
+        margin-top: 0.25rem;
+    }
+</style>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById('createProposalForm');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            // Form validation and submission
+            form.addEventListener('submit', function (e) {
+                if (!form.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                } else {
+                    // Show loading state
+                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Oluşturuluyor...';
+                    submitBtn.disabled = true;
+                }
+                form.classList.add('was-validated');
+            });
+            
+            // Real-time validation feedback
+            const inputs = form.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                input.addEventListener('blur', function () {
+                    if (this.checkValidity()) {
+                        this.classList.add('is-valid');
+                        this.classList.remove('is-invalid');
+                    } else {
+                        this.classList.add('is-invalid');
+                        this.classList.remove('is-valid');
+                    }
+                });
+            });
+            
+            // Auto-fill prepared by if empty
+            const preparedByInput = document.getElementById('PreparedBy');
+            if (!preparedByInput.value) {
+                preparedByInput.value = 'Admin User'; // Default value
+            }
+
+            // Müşteri seçildiğinde kontakt kişileri yükle
+            const accountSelect = document.getElementById('AccountId');
+            const contactPersonSelect = document.getElementById('ContactPersonId');
+            const contactPersonGroup = document.getElementById('contactPersonGroup');
+
+            accountSelect.addEventListener('change', function() {
+                const accountId = this.value;
+                
+                if (accountId) {
+                    // Önce Account bilgilerini yükle (Account.ContactPerson için)
+                    Promise.all([
+                        fetch(`/Accounts/GetById?id=${accountId}`).then(r => r.json()),
+                        fetch(`/ContactPersons/GetByAccountId?accountId=${accountId}`).then(r => r.json())
+                    ])
+                        .then(([accountData, contactPersonsData]) => {
+                            contactPersonSelect.innerHTML = '<option value="">-- Kontakt kişi seçin --</option>';
+                            
+                            let hasOptions = false;
+                            
+                            // Önce Account'taki orijinal ContactPerson'ı ekle (eğer varsa)
+                            if (accountData && accountData.contactPerson) {
+                                const option = document.createElement('option');
+                                option.value = ''; // Account.ContactPerson için ID yok, boş bırak
+                                option.textContent = accountData.contactPerson + ' (Müşteri İletişim Kişisi)';
+                                option.dataset.isAccountContact = 'true';
+                                // Account'un default adresini bul (varsa)
+                                contactPersonSelect.appendChild(option);
+                                hasOptions = true;
+                            }
+                            
+                            // Sonra ContactPerson entity'lerini ekle
+                            if (contactPersonsData && contactPersonsData.length > 0) {
+                                contactPersonsData.forEach(cp => {
+                                    const option = document.createElement('option');
+                                    option.value = cp.id;
+                                    option.textContent = cp.name + (cp.title ? ` (${cp.title})` : '');
+                                    option.dataset.addressId = cp.addressId;
+                                    contactPersonSelect.appendChild(option);
+                                });
+                                hasOptions = true;
+                            }
+                            
+                            if (hasOptions) {
+                                contactPersonGroup.style.display = 'block';
+                            } else {
+                                contactPersonGroup.style.display = 'none';
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error loading contact persons:', error);
+                            contactPersonGroup.style.display = 'none';
+                        });
+                } else {
+                    contactPersonGroup.style.display = 'none';
+                    contactPersonSelect.innerHTML = '<option value="">-- Kontakt kişi seçin --</option>';
+                }
+            });
+        });
+    </script>
+}
+

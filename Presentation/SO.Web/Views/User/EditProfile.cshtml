@@ -1,0 +1,165 @@
+@model SO.Application.Features.Commands.AccountModule.Profile.EditProfile.EditProfileCommandRequest
+@{
+    ViewData["Title"] = "Profili Düzenle";
+}
+
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card border-0 shadow-sm" style="border-radius: 14px; overflow: hidden;">
+                <div class="card-header position-relative" style="background: linear-gradient(135deg, #0B1426 0%, #1a2332 50%, #2a3f5f 100%); border: none; padding: 1.5rem;">
+                    <h2 class="text-white mb-0" style="font-weight: 600; font-size: 1.6rem;">Profili Düzenle</h2>
+                    <p class="text-white-50 mb-0 mt-2" style="font-size: 0.95rem;">Kişisel bilgilerinizi güncelleyin</p>
+                </div>
+                <div class="card-body" style="padding: 1.25rem 1.5rem;">
+                    <form asp-action="EditProfile" method="post" enctype="multipart/form-data">
+                        <input type="hidden" asp-for="UserId" />
+                        <input type="hidden" asp-for="ProfilePicture" />
+                        
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" style="border-radius: 10px; border: none;"></div>
+
+                        <!-- Profile Picture Section -->
+                        <div class="text-center mb-4">
+                            <div class="profile-picture-container" style="position: relative; display: inline-block;">
+                                @if (!string.IsNullOrEmpty(Model.ProfilePicture))
+                                {
+                                    <img src="@Model.ProfilePicture" class="rounded-circle profile-picture" width="112" height="112" alt="Profil Resmi" style="border: 3px solid #4a6fa5; box-shadow: 0 6px 18px rgba(74, 111, 165, 0.25);" />
+                                }
+                                else
+                                {
+                                    <div class="bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center profile-picture" style="width: 112px; height: 112px; background: linear-gradient(135deg, #4a6fa5, #6b9bd2); box-shadow: 0 6px 18px rgba(74, 111, 165, 0.25);"></div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label asp-for="ProfilePictureFile" class="form-label fw-bold" style="color: #495057;">Profil Resmi</label>
+                                    <input asp-for="ProfilePictureFile" class="form-control modern-input" type="file" accept="image/*" style="border-radius: 8px; border: 1px solid #e9ecef; padding: 0.6rem; transition: all 0.3s ease;" />
+                                    <span asp-validation-for="ProfilePictureFile" class="text-danger"></span>
+                                    <div class="form-text" style="color: #6c757d; font-size: 0.85rem;">JPG, PNG veya GIF formatında, maksimum 5MB</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="UserName" class="form-label fw-bold" style="color: #495057;">Kullanıcı Adı</label>
+                                    <input asp-for="UserName" class="form-control modern-input" style="border-radius: 8px; border: 1px solid #e9ecef; padding: 0.6rem; transition: all 0.3s ease;" />
+                                    <span asp-validation-for="UserName" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label asp-for="Email" class="form-label fw-bold" style="color: #495057;">E-posta</label>
+                                    <input asp-for="Email" class="form-control modern-input" style="border-radius: 8px; border: 1px solid #e9ecef; padding: 0.6rem; transition: all 0.3s ease;" />
+                                    <span asp-validation-for="Email" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label asp-for="FullName" class="form-label fw-bold" style="color: #495057;">Ad Soyad</label>
+                                    <input asp-for="FullName" class="form-control modern-input" style="border-radius: 8px; border: 1px solid #e9ecef; padding: 0.6rem; transition: all 0.3s ease;" />
+                                    <span asp-validation-for="FullName" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="auth-button" style="padding: 0.6rem 1.1rem;">Güncelle</button>
+                            <a asp-action="Profile" class="btn btn-secondary" style="border-radius: 8px; padding: 0.6rem 1.1rem; font-weight: 500; border: none;">Geri Dön</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* Modern Input Focus Effects */
+        .modern-input:focus {
+            border-color: #4a6fa5 !important;
+            box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.1) !important;
+            outline: none;
+        }
+        
+        /* Profile Picture Hover Effects */
+        .profile-picture-container:hover .profile-picture-overlay {
+            opacity: 1 !important;
+        }
+        
+        .profile-picture {
+            transition: all 0.3s ease;
+        }
+        
+        .profile-picture-container:hover .profile-picture {
+            transform: scale(1.05);
+        }
+        
+        /* Modern Button Hover Effects */
+        .btn-modern:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+        }
+        
+        .btn-modern:active {
+            transform: translateY(0);
+        }
+        
+        /* Form Group Hover Effects */
+        .form-group:hover .modern-input {
+            border-color: #4a6fa5 !important;
+        }
+        
+        /* Card Hover Effect */
+        .card:hover {
+            transform: translateY(-5px);
+            transition: all 0.3s ease;
+        }
+        
+        /* File Input Styling */
+        .form-control[type="file"] {
+            cursor: pointer;
+        }
+        
+        .form-control[type="file"]::-webkit-file-upload-button {
+            background: linear-gradient(135deg, #4a6fa5, #6b9bd2);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            margin-right: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control[type="file"]::-webkit-file-upload-button:hover {
+            background: linear-gradient(135deg, #3a5f95, #5b8bc2);
+            transform: translateY(-1px);
+        }
+        
+        /* Responsive Design */
+        @@media (max-width: 768px) {
+            .profile-picture {
+                width: 100px !important;
+                height: 100px !important;
+            }
+            
+            .card-header h2 {
+                font-size: 1.4rem !important;
+            }
+            
+            .card-header p {
+                font-size: 0.9rem !important;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

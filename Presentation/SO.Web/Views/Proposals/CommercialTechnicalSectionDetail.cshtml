@@ -1,0 +1,672 @@
+@model SO.Application.Features.Queries.ProposalModule.Proposal.GetByIdProposal.GetByIdProposalQueryResponse
+
+@{
+    ViewData["Title"] = "Teknik Bölüm Detay";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var sectionType = ViewBag.SectionType as string;
+    var proposalId = ((SO.Application.DTOs.ProposalModule.Proposal.SingleProposal)Model?.Result)?.Id.ToString() ?? Context.Request.Query["id"].ToString();
+}
+
+<div class="container-fluid commercial-scope">
+    <div class="row">
+        <div class="col-md-3">
+            @{ ViewBag.ProposalId = proposalId; ViewBag.CurrentStep = 4; }
+            @await Html.PartialAsync("~/Views/Shared/CommercialStepsSidebar.cshtml")
+        </div>
+        <div class="col-md-9">
+            <div class="card commercial-scope">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h5 class="card-title mb-0" style="color: #fff !important;">
+                        <i class="fas fa-cogs me-2"></i>@sectionType
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="technicalSectionDetailForm">
+                        <input type="hidden" name="ProposalId" value="@proposalId" />
+                        <input type="hidden" name="SectionType" value="@sectionType" />
+
+                        <div id="sectionContent">
+                            <!-- Dinamik içerik buraya gelecek -->
+                        </div>
+
+                        <!-- Butonlar -->
+                        <div class="row mt-4">
+                            <div class="col-12 text-end">
+                                <button type="button" class="btn btn-secondary me-2" onclick="history.back()">
+                                    <i class="fas fa-arrow-left me-1"></i>Geri
+                                </button>
+                                <button type="submit" class="btn" style="background-color: #4a5568; color: white; border: none;">
+                                    <i class="fas fa-save me-2"></i>Kaydet
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const sectionType = '@sectionType';
+    const proposalId = '@proposalId';
+    loadSectionContent(sectionType);
+    loadExistingData(proposalId, sectionType);
+});
+
+function loadSectionContent(sectionType) {
+    const container = document.getElementById('sectionContent');
+    console.log('SectionType:', sectionType);
+    
+    if (sectionType === 'projelendirme') {
+        container.innerHTML = `
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60%;">Görev</th>
+                            <th style="width: 40%;">Açıklama/Notlar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Detaylı Uygulama Projesi</strong></td>
+                            <td><textarea class="form-control" rows="3" name="projelendirme_detayli_proje" placeholder="Detaylı uygulama projesi açıklaması..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Sistem Layout</strong></td>
+                            <td><textarea class="form-control" rows="3" name="projelendirme_sistem_layout" placeholder="Sistem layout açıklaması..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Tek Hat Şeması</strong></td>
+                            <td><textarea class="form-control" rows="3" name="projelendirme_tek_hat" placeholder="Tek hat şeması açıklaması..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Taslak Pano Çizimi</strong></td>
+                            <td><textarea class="form-control" rows="3" name="projelendirme_pano_cizimi" placeholder="Taslak pano çizimi açıklaması..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Network Layout</strong></td>
+                            <td><textarea class="form-control" rows="3" name="projelendirme_network_layout" placeholder="Network layout açıklaması..."></textarea></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-3 p-3 bg-light rounded">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    <strong>Standart Notu:</strong> IEC 60617 Standartlarına göre hazırlanacaktır.
+                </small>
+            </div>
+        `;
+    } else if (sectionType === 'pano-montaj') {
+        container.innerHTML = `
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60%;">Görev</th>
+                            <th style="width: 40%;">Açıklama/Notlar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>2.1 Malzeme</strong><br><small>Marka, Model ve Özellik Seçimleri, Kriterler</small></td>
+                            <td><textarea class="form-control" rows="3" name="pano_malzeme" placeholder="Şalt, Otomasyon, Sarf Malzeme, Kablo, Pano Ölçü ve Özellik seçimleri..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2.2 Kablolama</strong><br><small>Renk, Kesit ve Tipler</small></td>
+                            <td><textarea class="form-control" rows="4" name="pano_kablolama" placeholder="Güç Devresi: Faz Siyah - Nötr Mavi&#10;Kumanda AC: Faz Kırmızı - Nötr Mavi&#10;Kumanda DC: Lacivert-Lac./Beyaz&#10;Dijital Sinyaller: Yeşil - Yeşil Beyaz&#10;Analog Sinyaller: Turuncu&#10;Harici Sinyaller: Mor"></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2.3 Pano giriş/çıkışları</strong><br><small>Kabloların panoya bağlantı metodu</small></td>
+                            <td><textarea class="form-control" rows="2" name="pano_giris_cikis" placeholder="Rekor, Makine Fişi, Fırça, Tapa..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2.4 Bara</strong><br><small>Bara Seçimi, Montaj yeri metodu, Kablo bağlantı metodu</small></td>
+                            <td><textarea class="form-control" rows="2" name="pano_bara" placeholder="Bara seçimi ve montaj detayları..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2.5 Aksesuarlar</strong><br><small>Havalandırma, Filtre, Aydınlatma Seçimleri</small></td>
+                            <td><textarea class="form-control" rows="2" name="pano_aksesuarlar" placeholder="Havalandırma, Filtre, Aydınlatma seçimleri..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2.6 Elektrik ikaz ve İSG</strong><br><small>Uyarı levha ve etiketler, Koruma Kapak ve aksesuarları</small></td>
+                            <td><textarea class="form-control" rows="2" name="pano_ikaz_isg" placeholder="Uyarı levha ve etiketler, Koruma kapakları..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2.7 Cihaz Ayarları</strong><br><small>Panoda Mevcut Cihazların ayarlanması</small></td>
+                            <td><textarea class="form-control" rows="2" name="pano_cihaz_ayarlari" placeholder="Isı Kontrol, Sürücü ayarları..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2.8 Devreye Alma</strong></td>
+                            <td><textarea class="form-control" rows="2" name="pano_devreye_alma" placeholder="Devreye alma işlemleri..."></textarea></td>
+                        </tr>
+                        <tr>
+                            <td><strong>İLAVE NOTLAR</strong></td>
+                            <td><textarea class="form-control" rows="2" name="pano_ilave_notlar" placeholder="Ek notlar ve açıklamalar..."></textarea></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-3 p-3 bg-light rounded">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    <strong>Standart Notu:</strong> IEC 60439-1. IEC 60364-1/2 Standartlarına göre nano imal edilecektir.
+                </small>
+            </div>
+        `;
+    } else if (sectionType === 'saha-montaj') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">3. Saha Montaj ve Kablolama</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered table-sm mb-0">
+                        <thead style="background-color: #e9ecef;">
+                            <tr>
+                                <th style="width: 50%;">Alan</th>
+                                <th style="width: 50%;">Açıklama</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Montaj Yeri</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="SahaMontaj_MontajYeri" placeholder="Montaj yeri bilgileri..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Argüman Montajı</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="SahaMontaj_ArgumanMontaji" placeholder="Argüman montajı detayları..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Argüman Kablaj</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="SahaMontaj_ArgumanKablaj" placeholder="Argüman kablaj detayları..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Kullanılcak Araç</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="SahaMontaj_KullanilcakArac" placeholder="Kullanılacak araçlar..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Kullanılcak Ekipman</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="SahaMontaj_KullanilcakEkipman" placeholder="Kullanılacak ekipman..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Montaj Şartları</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="SahaMontaj_MontajSartlari" placeholder="Montaj şartları..."></textarea></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    } else if (sectionType === 'plc-hmi') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">4. PLC ve HMI Yazılımı</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered table-sm mb-0">
+                        <thead style="background-color: #e9ecef;">
+                            <tr>
+                                <th style="width: 50%;">Alan</th>
+                                <th style="width: 50%;">Açıklama</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Yazılım Platformu</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PlcHmi_YazilimPlatformu" placeholder="Yazılım platformu bilgileri..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>I/O Sayısı ve Özellikleri</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PlcHmi_IoSayisi" placeholder="I/O sayısı ve özellikler..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Haberleşilen Tipi Sayısı</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PlcHmi_HaberlesmetipiSayisi" placeholder="Haberleşme tipi sayısı..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Uygulama Tipi</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PlcHmi_UygulamaTipi" placeholder="Uygulama tipi detayları..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Yazılım Özellikleri</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PlcHmi_YazilimOzellikleri" placeholder="Yazılım özellikleri..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ekran Sayfa Yapılar</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PlcHmi_EkranSayfaYapilar" placeholder="Ekran sayfa yapıları..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Çalışma Senaryosu</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PlcHmi_CalismaSenaryosu" placeholder="Çalışma senaryosu..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Devreye Alma</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PlcHmi_DevreyeAlma" placeholder="Devreye alma işlemleri..."></textarea></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="mt-3 p-3 bg-light rounded">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    <strong>Standart Notu:</strong> IEC 61131-1/2 Standartlarına göre PLC kullanılacaktır.
+                </small>
+            </div>
+        `;
+    } else if (sectionType === 'scada') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">5. SCADA Yazılımı</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered table-sm mb-0">
+                        <thead style="background-color: #e9ecef;">
+                            <tr>
+                                <th style="width: 50%;">Alan</th>
+                                <th style="width: 50%;">Açıklama</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Yazılım Platformu</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="Scada_YazilimPlatformu" placeholder="Yazılım platformu bilgileri..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Haberleşilen Tag Sayısı</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="Scada_TagSayisi" placeholder="Haberleşilen tag sayısı..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Uygulama Tipi</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="Scada_UygulamaTipi" placeholder="Uygulama tipi detayları..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Yazılım Özellikleri</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="Scada_YazilimOzellikleri" placeholder="Yazılım özellikleri..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ekran Sayfa Yapılar</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="Scada_EkranSayfaYapilar" placeholder="Ekran sayfa yapıları..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Çalışma Senaryosu</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="Scada_CalismaSenaryosu" placeholder="Çalışma senaryosu..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Devreye Alma</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="Scada_DevreyeAlma" placeholder="Devreye alma işlemleri..."></textarea></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    } else if (sectionType === 'pc-yazilim') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">6. PC Yazılımı</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered table-sm mb-0">
+                        <thead style="background-color: #e9ecef;">
+                            <tr>
+                                <th style="width: 50%;">Alan</th>
+                                <th style="width: 50%;">Açıklama</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Yazılım Platformu</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PcYazilim_YazilimPlatformu" placeholder="Yazılım platformu bilgileri..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Haberleşilen Tag Sayısı</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PcYazilim_TagSayisi" placeholder="Haberleşilen tag sayısı..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Uygulama Tipi</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PcYazilim_UygulamaTipi" placeholder="Uygulama tipi detayları..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Yazılım Özellikleri</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PcYazilim_YazilimOzellikleri" placeholder="Yazılım özellikleri..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ekran Sayfa Yapılar</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PcYazilim_EkranSayfaYapilar" placeholder="Ekran sayfa yapıları..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Çalışma Senaryosu</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PcYazilim_CalismaSenaryosu" placeholder="Çalışma senaryosu..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Devreye Alma</strong></td>
+                                <td><textarea class="form-control form-control-sm" rows="2" name="PcYazilim_DevreyeAlma" placeholder="Devreye alma işlemleri..."></textarea></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    } else if (sectionType === 'mekanik') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">7. Mekanik İşler</h6>
+                </div>
+                <div class="card-body">
+                    <textarea class="form-control" rows="20" name="Mekanik_Aciklama" placeholder="Mekanik işler detayları..."></textarea>
+                </div>
+            </div>
+        `;
+    } else if (sectionType === 'egitim') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">8. Eğitim</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Konusu 1</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Konu1" placeholder="Eğitim konusu 1..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Konusu 2</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Konu2" placeholder="Eğitim konusu 2..."></textarea>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Yeri 1</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Yer1" placeholder="Eğitim yeri 1..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Yeri 2</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Yer2" placeholder="Eğitim yeri 2..."></textarea>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Süresi 1</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Sure1" placeholder="Eğitim süresi 1..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Süresi 2</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Sure2" placeholder="Eğitim süresi 2..."></textarea>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Çeşidi 1</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Cesit1" placeholder="Eğitim çeşidi 1..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Çeşidi 2</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Cesit2" placeholder="Eğitim çeşidi 2..."></textarea>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Argümanı 1</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Arguman1" placeholder="Eğitim argümanı 1..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Eğitim Argümanı 2</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_Arguman2" placeholder="Eğitim argümanı 2..."></textarea>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Kişi Sayısı 1</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_KisiSayisi1" placeholder="Kişi sayısı 1..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Kişi Sayısı 2</strong></label>
+                            <textarea class="form-control" rows="3" name="Egitim_KisiSayisi2" placeholder="Kişi sayısı 2..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else if (sectionType === 'dokumantasyon') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">9. Dokümantasyon</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Kullanım Kılavuzu</strong></label>
+                        <textarea class="form-control" rows="3" name="Dokumantasyon_KullanimKilavuzu" placeholder="Kullanım kılavuzu detayları..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Çizimler ve Listeler</strong></label>
+                        <textarea class="form-control" rows="3" name="Dokumantasyon_CizimlerListeler" placeholder="Çizimler ve listeler..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Son Durum Projesi</strong></label>
+                        <textarea class="form-control" rows="3" name="Dokumantasyon_SonDurumProjesi" placeholder="Son durum projesi..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Pano Test/Kontrol Belgesi</strong></label>
+                        <textarea class="form-control" rows="3" name="Dokumantasyon_PanoTestKontrol" placeholder="Pano test/kontrol belgesi..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Veri Tabloları (Data Sheet)</strong></label>
+                        <textarea class="form-control" rows="3" name="Dokumantasyon_VeriTablolari" placeholder="Veri tabloları (Data Sheet)..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Yazılım Yedekleri</strong></label>
+                        <textarea class="form-control" rows="3" name="Dokumantasyon_YazilimYedekleri" placeholder="Yazılım yedekleri..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Diğer</strong></label>
+                        <textarea class="form-control" rows="3" name="Dokumantasyon_Diger" placeholder="Diğer dokümantasyon..."></textarea>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else if (sectionType === 'teklif-kapsami') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">10. Teklif Kapsamı</h6>
+                </div>
+                <div class="card-body">
+                    <textarea class="form-control" rows="15" name="TeklifKapsami_Aciklama">▪ Teklifimiz sadece belirtilen malzeme/hizmet temini için geçerlidir.
+
+▪ Teklif edilen malzemelerle ilgili panonun sahada montajı, test ve devreye alması teklif kapsamımızdadır.
+
+▪ İmalat resim ve projeleri siparişe müteakip hazırlanıp, onaya sunulacaktır.
+
+▪ Gerek teklifimizin değerlendirilmesi safhasında ve gerekse sipariş sonrası talep edilecek ilave değişiklik istekleriniz, teklif kapsamımızı aşacak mahiyette olursa, bu değişikliğin getireceği teslim süresi ayarlama ve fiyat farklılıkları talep etme hakkımız mahfuz tutulmaktadır.</textarea>
+                </div>
+            </div>
+        `;
+    } else if (sectionType === 'yuklenici-firma') {
+        container.innerHTML = `
+            <div class="card mb-3">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;">11. Yüklenici Firma Tarafından Yapılması Gerekenler</h6>
+                </div>
+                <div class="card-body">
+                    <textarea class="form-control" rows="18" name="YukleniciFirma_Aciklama">▪ Müşteri sahasında malzeme indirme ve taşıma sırasında kullanılacak araç ve ekipman tedariği.
+
+▪ Sahada çalışan personelin temel gıda ihtiyaçlarının karşılanması, temel çalışma ortamı ihtiyaçlarını karşılamak.
+
+▪ Sahada çalışan personelin temel İSG kurallarına uygun çalışma sahasını ayarlamak.
+
+▪ Sistemin çalışmasına yönelik verilerin zamanında ve eksiksiz paylaşılması.
+
+▪ Tüm kabloların çekilmiş ve devreye alma işlemi için sahanın hazır durumda bulundurulması gerekmektedir.
+
+▪ Belirtilen sürelerin dışına ALICI'dan kaynaklı beklemelerden dolayı çıkılması durumunda günlük tekniker/mühendis bedeli ALICI'ya fatura edilecektir.</textarea>
+                </div>
+            </div>
+        `;
+    } else {
+        // Diğer bölümler için varsayılan mesaj
+        container.innerHTML = `
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                Bu bölüm için henüz form tanımlanmamıştır. Lütfen başka bir bölüm seçin.
+            </div>
+        `;
+    }
+}
+
+// Kaydedilmiş verileri backend'den çek ve form alanlarına doldur
+async function loadExistingData(proposalId, sectionType) {
+    try {
+        const response = await fetch(`/Proposals/GetTechnicalSections?proposalId=${proposalId}`);
+        const result = await response.json();
+        
+        if (result.success && result.data && result.data.length > 0) {
+            const mainTitle = getSectionMainTitle(sectionType);
+            
+            // Bu section'a ait verileri filtrele
+            const sectionData = result.data.filter(item => item.mainTitle === mainTitle);
+            
+            console.log('Loaded data for section:', mainTitle, sectionData);
+            
+            // Form alanlarına verileri doldur
+            sectionData.forEach(item => {
+                // SubTitle'dan field name'i çıkar (örn: "pano_malzeme" -> "pano_malzeme")
+                const fieldName = item.subTitle;
+                const field = document.querySelector(`[name="${fieldName}"]`);
+                
+                if (field) {
+                    field.value = item.description || '';
+                    console.log('Filled field:', fieldName, 'with value:', item.description);
+                } else {
+                    console.warn('Field not found:', fieldName);
+                }
+            });
+        }
+    } catch (error) {
+        console.error('Error loading existing data:', error);
+    }
+}
+
+document.getElementById('technicalSectionDetailForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+    const technicalData = {};
+    const sectionType = formData.get('SectionType');
+    const proposalId = formData.get('ProposalId');
+    
+    // Her field için MainTitle_SubTitle formatında key oluştur
+    for (let [key, value] of formData.entries()) {
+        if (key !== 'ProposalId' && key !== 'SectionType') {
+            const mainTitle = getSectionMainTitle(sectionType);
+            // Key'i direkt SubTitle olarak kullan (örn: "pano_malzeme" -> "Pano ve Montajı_pano_malzeme")
+            const formattedKey = mainTitle + '_' + key;
+            technicalData[formattedKey] = value;
+        }
+    }
+
+    const requestData = {
+        ProposalId: proposalId,
+        TechnicalData: technicalData
+    };
+
+    console.log('Sending data to backend:', requestData);
+    console.log('ProposalId:', proposalId);
+    console.log('TechnicalData keys:', Object.keys(technicalData));
+
+    const btn = this.querySelector('button[type="submit"]');
+    const originalBtnHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Kaydediliyor...';
+
+    try {
+        const response = await fetch('/Proposals/SaveTechnicalSection', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(requestData)
+        });
+
+        console.log('Response status:', response.status);
+        const data = await response.json();
+        console.log('Response data:', data);
+
+        if (data.success) {
+            showSuccessMessage(data.message);
+            window.setCommercialStepDone(4); // Mark Technical Section as done
+            // Sayfada kal, yönlendirme yapma
+        } else {
+            console.error('Save failed:', data.message);
+            showErrorMessage(data.message || 'Bir hata oluştu');
+        }
+    } catch (error) {
+        console.error('Error saving technical section:', error);
+        showErrorMessage('Kaydetme sırasında bir hata oluştu: ' + error.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+    }
+});
+
+function getSectionMainTitle(sectionType) {
+    const titleMap = {
+        'projelendirme': 'Projelendirme',
+        'pano-montaj': 'Pano ve Montajı',
+        'saha-montaj': 'Saha Montaj ve Kablolama',
+        'plc-hmi': 'PLC ve HMI Yazılımı',
+        'scada': 'SCADA Yazılımı',
+        'pc-yazilim': 'PC Yazılımı',
+        'mekanik': 'Mekanik İşler',
+        'egitim': 'Eğitim',
+        'dokumantasyon': 'Dokümantasyon',
+        'teklif-kapsami': 'Teklif Kapsamı',
+        'yuklenici-firma': 'Yüklenici Firma'
+    };
+    return titleMap[sectionType] || sectionType;
+}
+
+function getFieldLabel(fieldName) {
+    // Field adından okunabilir label oluştur
+    // Örnek: "Egitim_Konu1" -> "Eğitim Konusu 1"
+    return fieldName.replace(/_/g, ' ');
+}
+
+function showSuccessMessage(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-success alert-dismissible fade show';
+    alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alertDiv.innerHTML = `
+        <i class="fas fa-check-circle me-2"></i>${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+function showErrorMessage(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+    alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alertDiv.innerHTML = `
+        <i class="fas fa-exclamation-circle me-2"></i>${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+</script>

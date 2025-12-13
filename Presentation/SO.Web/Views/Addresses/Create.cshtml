@@ -1,0 +1,144 @@
+﻿@* Model olarak CreateAddressCommandRequest sınıfını kullanıyoruz *@
+@model SO.Application.Features.Commands.AccountModule.Address.CreateAddress.CreateAddressCommandRequest
+
+@{
+    ViewData["Title"] = "Yeni Adres Ekle";
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center pt-3">
+        <div class="col-sm-10 col-md-7 col-lg-5 col-xl-4">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h2 class="auth-title"><i class="fas fa-map-marker-alt me-2"></i>Yeni Adres Ekle</h2>
+                    <p class="auth-subtitle">Adres bilgilerini doldurun</p>
+                </div>
+            <form asp-action="Create" method="post" class="auth-form">
+                @* Olası tüm validasyon hatalarını en üstte bir liste olarak gösterir *@
+                <div asp-validation-summary="All" class="text-danger"></div>
+
+                <div class="form-group mb-3">
+                    <label asp-for="AccountId" class="form-label fw-bold">Müşteri</label>
+                    <select asp-for="AccountId" class="form-select" asp-items="@(new SelectList(ViewBag.Accounts, "Id", "CompanyName", "Id"))">
+                        <option value="">Müşteri Seçiniz</option>
+                    </select>
+                    <span asp-validation-for="AccountId" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="AddressName" class="form-input" placeholder=" " />
+                        <label asp-for="AddressName" class="floating-label">Adres Adı (Örn: Merkez Ofis)</label>
+                    </div>
+                    <span asp-validation-for="AddressName" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="AddressType" class="form-input" placeholder=" " />
+                        <label asp-for="AddressType" class="floating-label">Adres Tipi (Örn: Fatura)</label>
+                    </div>
+                    <span asp-validation-for="AddressType" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="AddressLine1" class="form-input" placeholder=" " />
+                        <label asp-for="AddressLine1" class="floating-label">Adres Satırı 1</label>
+                    </div>
+                    <span asp-validation-for="AddressLine1" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="AddressLine2" class="form-input" placeholder=" " />
+                        <label asp-for="AddressLine2" class="floating-label">Adres Satırı 2</label>
+                    </div>
+                    <span asp-validation-for="AddressLine2" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="City" class="form-input" placeholder=" " />
+                        <label asp-for="City" class="floating-label">Şehir</label>
+                    </div>
+                    <span asp-validation-for="City" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="State" class="form-input" placeholder=" " />
+                        <label asp-for="State" class="floating-label">İlçe / Eyalet</label>
+                    </div>
+                    <span asp-validation-for="State" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="Country" class="form-input" placeholder=" " />
+                        <label asp-for="Country" class="floating-label">Ülke</label>
+                    </div>
+                    <span asp-validation-for="Country" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="Phone" class="form-input" placeholder=" " />
+                        <label asp-for="Phone" class="floating-label">Telefon</label>
+                    </div>
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="floating-input">
+                        <input asp-for="Fax" class="form-input" placeholder=" " />
+                        <label asp-for="Fax" class="floating-label">Faks</label>
+                    </div>
+                    <span asp-validation-for="Fax" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group form-check my-3">
+                    <label class="form-check-label">
+                        <input class="form-check-input" asp-for="isDefault" /> Varsayılan Adres Mi?
+                    </label>
+                </div>
+
+                <div class="form-group form-check mb-3">
+                    <label class="form-check-label">
+                        <input class="form-check-input" asp-for="Active" /> Aktif Mi?
+                    </label>
+                </div>
+
+                <div class="form-group mt-3">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="auth-button">Kaydet</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Geri Dön</a>
+                    </div>
+                </div>
+            </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .auth-card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 1.25rem 1.5rem; }
+    .auth-header { text-align: left; margin-bottom: 1rem; }
+    .auth-title { font-size: 1.5rem; font-weight: 600; color: #1e293b; margin: 0 0 .25rem; letter-spacing: -0.02em; }
+    .auth-subtitle { color: #64748b; font-size: .875rem; margin: 0; }
+    .auth-form { margin-bottom: .75rem; }
+    .floating-input { position: relative; }
+    .form-input { width: 100%; padding: 1rem 1rem .5rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: .9375rem; transition: all .2s ease; background: #fff; color: #1e293b; }
+    .floating-label { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 1rem; transition: all .2s ease; pointer-events: none; background: #fff; padding: 0 .25rem; }
+    .form-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.1); }
+    .form-input:focus + .floating-label,
+    .form-input:not(:placeholder-shown) + .floating-label { top: 0; font-size: .75rem; color: #6b7280; font-weight: 500; }
+    .form-select { padding: .75rem 1rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: .9375rem; }
+    .auth-button { width: 100%; background: #0f172a; color: #fff; border: none; padding: .875rem 1.5rem; border-radius: 8px; font-size: .9375rem; font-weight: 600; cursor: pointer; transition: all .2s ease; display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: 0; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+    .auth-button:hover { background: #1e293b; box-shadow: 0 4px 8px rgba(0,0,0,.15); }
+    .btn-outline-secondary { border: 1px solid #e5e7eb; }
+</style>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

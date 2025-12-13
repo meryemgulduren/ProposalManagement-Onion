@@ -1,0 +1,129 @@
+@{
+    ViewData["Title"] = "Kurumsal Teklif - Başlatıcı / Sponsor";
+    var proposalId = ViewBag.ProposalId as string;
+}
+
+<div class="container-fluid corporate-scope">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            <partial name="CorporateStepsSidebar" />
+        </div>
+        <div class="col-12 col-lg-9">
+            <div class="card shadow-sm compact-card">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Proje Başlatıcısı / Sponsor</h3>
+                </div>
+                <div class="card-body">
+                    <form id="initiatorSponsorForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="ProposalId" value="@proposalId" />
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:25%">Rol</th>
+                                        <th style="width:30%">İsim</th>
+                                        <th>Sorumluluklar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <strong>Proje Başlatıcısı</strong>
+                                            <input type="hidden" id="InitiatorRole" value="Proje Başlatıcısı" />
+                                        </td>
+                                        <td>
+                                            <input type="text" id="InitiatorName" class="form-control" placeholder="Ad Soyad" />
+                                        </td>
+                                        <td>
+                                            <textarea id="InitiatorResp" class="form-control" rows="4" placeholder="Sorumlulukları giriniz..."></textarea>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <strong>Proje Destekçisi</strong>
+                                            <input type="hidden" id="SponsorRole" value="Proje Destekçisi" />
+                                        </td>
+                                        <td>
+                                            <input type="text" id="SponsorName" class="form-control" placeholder="Ad Soyad" />
+                                        </td>
+                                        <td>
+                                            <textarea id="SponsorResp" class="form-control" rows="4" placeholder="Sorumlulukları giriniz..."></textarea>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+                            <a asp-action="CorporateSummary" asp-route-id="@proposalId" class="btn btn-outline-secondary">Geri</a>
+                            <button type="button" id="saveBtn" class="btn btn-primary">Kaydet ve Devam Et</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .compact-card .card-body{padding:1rem}
+</style>
+
+@section Scripts{
+<script>
+    (function(){
+        async function load(){
+            const proposalId = document.getElementById('ProposalId').value;
+            const res = await fetch('@Url.Action("GetInitiatorSponsor","Proposals")?proposalId=' + encodeURIComponent(proposalId));
+            const data = await res.json();
+            if(data && data.success && data.data){
+                document.getElementById('InitiatorRole').value = data.data.initiator?.role || 'Proje Başlatıcısı';
+                document.getElementById('InitiatorName').value = data.data.initiator?.name || '';
+                document.getElementById('InitiatorResp').value = data.data.initiator?.responsibilities || '';
+                document.getElementById('SponsorRole').value = data.data.sponsor?.role || 'Proje Destekçisi';
+                document.getElementById('SponsorName').value = data.data.sponsor?.name || '';
+                document.getElementById('SponsorResp').value = data.data.sponsor?.responsibilities || '';
+            }
+        }
+
+        async function save(){
+            const proposalId = document.getElementById('ProposalId').value;
+            const payload = {
+                proposalId: proposalId,
+                initiator: {
+                    role: document.getElementById('InitiatorRole').value,
+                    name: document.getElementById('InitiatorName').value,
+                    responsibilities: document.getElementById('InitiatorResp').value
+                },
+                sponsor: {
+                    role: document.getElementById('SponsorRole').value,
+                    name: document.getElementById('SponsorName').value,
+                    responsibilities: document.getElementById('SponsorResp').value
+                }
+            };
+            const res = await fetch('@Url.Action("UpsertInitiatorSponsor","Proposals")',{
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+            if(result && result.success){
+                if(window.setCorporateStepDone){ window.setCorporateStepDone(2); }
+                window.location.href = '@Url.Action("CorporateCustomersDeliverables","Proposals")' + '?id=' + encodeURIComponent(proposalId);
+            }else{
+                alert(result.message || 'Kaydetme sırasında hata oluştu');
+            }
+        }
+
+        document.getElementById('saveBtn').addEventListener('click', save);
+        load();
+    })();
+</script>
+}
+
+

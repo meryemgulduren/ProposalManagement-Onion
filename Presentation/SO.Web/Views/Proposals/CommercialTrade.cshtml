@@ -1,0 +1,795 @@
+@using SO.Application.Features.Queries.ProposalModule.Proposal.GetByIdProposal
+@model GetByIdProposalQueryResponse
+
+@{
+    ViewData["Title"] = "Ticari Teklif - Ticari Bilgiler";
+    var proposal = Model.Result as SO.Application.DTOs.ProposalModule.Proposal.SingleProposal;
+    var proposalId = proposal.Id.ToString();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/commercial.css" />
+    <style>
+        .footer {
+            display: none !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+}
+
+<div class="container-fluid">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            @{ ViewBag.ProposalId = proposalId; ViewBag.CurrentStep = 2; }
+            <partial name="CommercialStepsSidebar" />
+        </div>
+        <div class="col-12 col-lg-9">
+            <form asp-action="UpdateSummary" asp-route-id="@proposal.Id" method="post" id="commercialForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@proposal.Id" />
+                <input type="hidden" name="CurrentStep" value="2" />
+                <input type="hidden" name="NextStep" value="3" />
+
+                <!-- Proje Detayları -->
+                <div class="card mb-4">
+                    <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                        <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-cogs me-2"></i>Proje Detayları</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <!-- Teklif Geçerlilik Süresi -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Teklif Geçerlilik Süresi (Gün) <span class="text-danger">*</span></label>
+                                <input name="OfferDurationDays" type="number" class="form-control" value="@proposal.OfferDurationDays" required placeholder="Örn: 30" />
+                            </div>
+                            <!-- Teslimat Süresi -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Teslimat Süresi (Gün)</label>
+                                <input name="DeliveryDurationDays" type="number" class="form-control" value="@proposal.DeliveryDurationDays" placeholder="Örn: 60" />
+                            </div>
+                            <!-- Teklif Sahibi -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Teklif Sahibi</label>
+                                <input name="OfferOwner" class="form-control" value="@proposal.OfferOwner" placeholder="İsim Soyisim" />
+                            </div>
+                            <!-- Miktar -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Miktar</label>
+                                <input name="QuantityValue" type="text" class="form-control" value="@proposal.QuantityValue" placeholder="Adet" />
+                            </div>
+                            <!-- Birim (gizli) -->
+                            <input name="QuantityUnit" type="hidden" value="Adet" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fiyat ve Ödeme Bilgileri -->
+                <div class="card mb-4">
+                    <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                        <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-dollar-sign me-2"></i>Fiyat ve Ödeme Bilgileri</h6>
+                    </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- Hedef Fiyat -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Hedef Fiyat <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <input name="TargetPrice" type="text" class="form-control" value="@proposal.TargetPrice" placeholder="Fiyat girin (örn: 100000 veya 100.000)" required />
+                                            <span class="input-group-text">@proposal.Currency</span>
+                                        </div>
+                                    </div>
+                                    <!-- Ödeme Metodu -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Ödeme Metodu <span class="text-danger">*</span></label>
+                                        <select name="PaymentMethod" class="form-select" required>
+                                            <option value="">-- Ödeme yöntemi seçin --</option>
+                                            @if (proposal.PaymentMethod == "Kredi Kartı")
+                                            {
+                                                <option value="Kredi Kartı" selected>Kredi Kartı</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="Kredi Kartı">Kredi Kartı</option>
+                                            }
+                                            @if (proposal.PaymentMethod == "Banka Havalesi")
+                                            {
+                                                <option value="Banka Havalesi" selected>Banka Havalesi</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="Banka Havalesi">Banka Havalesi</option>
+                                            }
+                                            @if (proposal.PaymentMethod == "Çek")
+                                            {
+                                                <option value="Çek" selected>Çek</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="Çek">Çek</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <!-- Ödeme Vadesi -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Ödeme Vadesi <span class="text-danger">*</span></label>
+                                        <input name="PaymentTerm" class="form-control" placeholder="Ödeme süresi" value="@proposal.PaymentTerm" required />
+                                    </div>
+                                    <!-- Geçerlilik Tarihi -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Geçerlilik Tarihi <span class="text-danger">*</span></label>
+                                        <input name="ValidUntilDate" type="date" class="form-control" value="@(proposal.ValidUntilDate?.ToString("yyyy-MM-dd"))" required />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Rekabet Edilen Firmalar Tablosu -->
+                        <div class="card mb-4">
+                            <div class="card-header text-white section-header-slim" style="background: #1a202c; color: #fff !important;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-building me-2"></i>Rekabet Edilen Firmalar</h6>
+                                    <button type="button" class="btn btn-light btn-sm" id="addCompetitionCompanyBtn" style="color: #6c757d !important;">
+                                        <i class="fas fa-plus me-1"></i>Firma Ekle
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover" id="competitionCompaniesTable">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Firma Adı</th>
+                                                <th>Rekabet Edilen Fiyat</th>
+                                                <th>Notlar</th>
+                                                <th width="100">İşlemler</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="competitionCompaniesBody">
+                                            <!-- Dinamik olarak eklenecek -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- İş Ortakları Tablosu -->
+                        <div class="card mb-4">
+                            <div class="card-header text-white section-header-slim" style="background: #1a202c; color: #fff !important;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-handshake me-2"></i>İş Ortakları</h6>
+                                    <button type="button" class="btn btn-light btn-sm" id="addBusinessPartnerBtn">
+                                        <i class="fas fa-plus me-1"></i>Ortak Ekle
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover" id="businessPartnersTable">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Ortak Adı</th>
+                                                <th>Rolü</th>
+                                                <th>İletişim Bilgisi</th>
+                                                <th>Notlar</th>
+                                                <th width="100">İşlemler</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="businessPartnersBody">
+                                            <!-- Dinamik olarak eklenecek -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notlar -->
+                        <div class="card mb-4">
+                            <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                                <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-sticky-note me-2"></i>Notlar</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="position-relative">
+                                    <textarea name="CommercialNote" id="commercialNote" class="form-control smart-textarea" rows="3" maxlength="500" placeholder="Ticari notlarınızı buraya yazın... (Maksimum 500 karakter)">@proposal.CommercialNote</textarea>
+                                    <small class="text-muted position-absolute char-counter" style="bottom: 5px; right: 10px; font-size: 0.75rem;">
+                                        <span class="char-count">@(proposal.CommercialNote?.Length ?? 0)</span>/500
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between align-items-center mt-4 p-3 bg-white rounded shadow-sm">
+                            <div class="text-muted">
+                                <small><i class="fas fa-info-circle me-1"></i>Değişiklikleriniz kaydedilecektir.</small>
+                            </div>
+                            <button type="submit" class="btn btn-lg px-4" style="background-color: #4a5568; color: white; border: none;">
+                                <i class="fas fa-save me-1"></i> Kaydet
+                            </button>
+                        </div>
+                    </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Character counter functionality
+        const textareas = document.querySelectorAll('.smart-textarea');
+        textareas.forEach(textarea => {
+            const counter = textarea.parentElement.querySelector('.char-count');
+            if (counter) {
+                textarea.addEventListener('input', function() {
+                    counter.textContent = this.value.length;
+                });
+            }
+        });
+
+        // Load existing data
+        loadCommercialData();
+        loadCompetitionCompanies();
+        loadBusinessPartners();
+
+        // Add competition company
+        document.getElementById('addCompetitionCompanyBtn').addEventListener('click', function() {
+            addCompetitionCompanyRow();
+        });
+
+        // Add business partner
+        document.getElementById('addBusinessPartnerBtn').addEventListener('click', function() {
+            addBusinessPartnerRow();
+        });
+
+        // Form submission
+        document.getElementById('commercialForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            // Add competition companies data
+            const competitionCompanies = [];
+            document.querySelectorAll('#competitionCompaniesBody tr').forEach(row => {
+                const companyName = row.querySelector('input[name="companyName"]')?.value;
+                const competedPrice = row.querySelector('input[name="competedPrice"]')?.value;
+                const notes = row.querySelector('input[name="notes"]')?.value;
+                
+                if (companyName && companyName.trim() !== '') {
+                    competitionCompanies.push({
+                        companyName: companyName.trim(),
+                        competedPrice: competedPrice ? parseFloat(competedPrice) : null,
+                        notes: notes ? notes.trim() : ''
+                    });
+                }
+            });
+            
+            // Add business partners data
+            const businessPartners = [];
+            document.querySelectorAll('#businessPartnersBody tr').forEach(row => {
+                const partnerName = row.querySelector('input[name="partnerName"]')?.value;
+                const role = row.querySelector('input[name="role"]')?.value;
+                const contactInfo = row.querySelector('input[name="contactInfo"]')?.value;
+                const notes = row.querySelector('input[name="notes"]')?.value;
+                
+                if (partnerName && partnerName.trim() !== '') {
+                    businessPartners.push({
+                        partnerName: partnerName.trim(),
+                        role: role ? role.trim() : '',
+                        contactInfo: contactInfo ? contactInfo.trim() : '',
+                        notes: notes ? notes.trim() : ''
+                    });
+                }
+            });
+            
+            formData.append('CompetitionCompanies', JSON.stringify(competitionCompanies));
+            formData.append('BusinessPartners', JSON.stringify(businessPartners));
+            
+            // Eski kod gibi serialize kullan
+            const form = $(this);
+            const data = form.serialize();
+            const btn = form.find('button[type="submit"]');
+            const original = btn.html();
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Kaydediliyor...');
+            
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: data,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                success: async function (res) {
+                    btn.prop('disabled', false).html(original);
+                    
+                    // Ana form başarılı, şimdi tablo verilerini kaydet
+                    try {
+                        await saveTableData();
+                        showSuccessMessage('Ticari bilgiler başarıyla kaydedildi!');
+                        
+                        if (window.setCommercialStepDone) {
+                            window.setCommercialStepDone(2);
+                        }
+                        
+                        // Sayfa yönlendirmesi yapılmıyor, aynı sayfada kalıyor
+                    } catch (error) {
+                        console.error('Error saving table data:', error);
+                        showErrorMessage('Tablo verileri kaydedilirken bir hata oluştu');
+                    }
+                },
+                error: function () {
+                    btn.prop('disabled', false).html(original);
+                    showErrorMessage('Kaydetme sırasında bir hata oluştu.');
+                }
+            });
+        });
+    });
+
+    function loadCommercialData() {
+        // Load existing commercial data if any
+    }
+
+    async function loadCompetitionCompanies() {
+        try {
+            const response = await fetch('@Url.Action("GetCompetitionCompanies", "Proposals")?proposalId=@proposalId', {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            
+            if (response.ok) {
+                const companies = await response.json();
+                if (companies && companies.length > 0) {
+                    // Clear existing table
+                    document.getElementById('competitionCompaniesBody').innerHTML = '';
+                    
+                    // Add existing companies to table
+                    companies.forEach(company => {
+                        addCompetitionCompanyRow(company.id, company.companyName, company.competedPrice, company.notes);
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Error loading competition companies:', error);
+        }
+    }
+
+    async function loadBusinessPartners() {
+        try {
+            const response = await fetch('@Url.Action("GetBusinessPartners", "Proposals")?proposalId=@proposalId', {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            
+            if (response.ok) {
+                const partners = await response.json();
+                if (partners && partners.length > 0) {
+                    // Clear existing table
+                    document.getElementById('businessPartnersBody').innerHTML = '';
+                    
+                    // Add existing partners to table
+                    partners.forEach(partner => {
+                        addBusinessPartnerRow(partner.id, partner.partnerName, partner.role, partner.contactInfo, partner.notes);
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Error loading business partners:', error);
+        }
+    }
+
+    async function saveTableData() {
+        try {
+            // Competition Companies verilerini kaydet
+            await saveCompetitionCompaniesData();
+            
+            // Business Partners verilerini kaydet
+            await saveBusinessPartnersData();
+        } catch (error) {
+            console.error('Error saving table data:', error);
+            throw error;
+        }
+    }
+
+    // Competition Companies verilerini kaydet
+    async function saveCompetitionCompaniesData() {
+        console.log('Saving competition companies data...');
+        
+        // Önce mevcut tüm kayıtları al
+        let existingCompanies = [];
+        try {
+            const response = await fetch(`/Proposals/GetCompetitionCompanies?proposalId=@proposalId`);
+            existingCompanies = await response.json() || [];
+            console.log('Existing competition companies:', existingCompanies.length);
+        } catch (error) {
+            console.error('Error getting existing companies:', error);
+        }
+        
+        // Tablodaki tüm satırları al
+        const companies = [];
+        const currentCompanyIds = [];
+        
+        document.querySelectorAll('#competitionCompaniesBody tr').forEach(row => {
+            const companyName = row.querySelector('input[name="companyName"]')?.value;
+            const competedPrice = row.querySelector('input[name="competedPrice"]')?.value;
+            const notes = row.querySelector('input[name="notes"]')?.value;
+            const rowId = row.id.replace('competition_', '');
+            
+            if (companyName && companyName.trim() !== '') {
+                const companyData = {
+                    id: rowId.startsWith('new_') ? null : rowId,
+                    proposalId: '@proposalId',
+                    companyName: companyName.trim(),
+                    competedPrice: competedPrice ? parseFloat(competedPrice) : null,
+                    notes: notes ? notes.trim() : ''
+                };
+                
+                companies.push(companyData);
+                
+                // Mevcut ID'leri kaydet
+                if (companyData.id && !rowId.startsWith('new_')) {
+                    currentCompanyIds.push(companyData.id);
+                }
+            }
+        });
+        
+        console.log('Found competition companies:', companies.length);
+        console.log('Current company IDs:', currentCompanyIds);
+        
+        // Her bir company için API çağrısı yap
+        for (let i = 0; i < companies.length; i++) {
+            const company = companies[i];
+            
+            try {
+                const url = company.id ? '/Proposals/UpdateCompetitionCompany' : '/Proposals/CreateCompetitionCompany';
+                const method = company.id ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(company)
+                });
+                
+                const result = await response.json();
+                if (!result.success) {
+                    console.error('Error saving competition company:', result.message);
+                    throw new Error(result.message || 'Error saving competition company');
+                }
+                
+                console.log('Competition company saved:', company.id ? 'updated' : 'created');
+            } catch (error) {
+                console.error('Error saving competition company:', error);
+                throw error;
+            }
+        }
+        
+        // Silinen kayıtları tespit et ve sil
+        for (const existingCompany of existingCompanies) {
+            if (existingCompany.id && !currentCompanyIds.includes(existingCompany.id)) {
+                console.log('Deleting competition company:', existingCompany.id);
+                try {
+                    const response = await fetch(`/Proposals/DeleteCompetitionCompany/${existingCompany.id}`, {
+                        method: 'DELETE'
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        console.log('Competition company deleted:', existingCompany.id);
+                    } else {
+                        console.error('Error deleting competition company:', result.message);
+                    }
+                } catch (error) {
+                    console.error('Error deleting competition company:', error);
+                }
+            }
+        }
+    }
+
+    // Business Partners verilerini kaydet
+    async function saveBusinessPartnersData() {
+        console.log('Saving business partners data...');
+        
+        // Önce mevcut tüm kayıtları al
+        let existingPartners = [];
+        try {
+            const response = await fetch(`/Proposals/GetBusinessPartners?proposalId=@proposalId`);
+            existingPartners = await response.json() || [];
+            console.log('Existing business partners:', existingPartners.length);
+        } catch (error) {
+            console.error('Error getting existing partners:', error);
+        }
+        
+        // Tablodaki tüm satırları al
+        const partners = [];
+        const currentPartnerIds = [];
+        
+        document.querySelectorAll('#businessPartnersBody tr').forEach(row => {
+            const partnerName = row.querySelector('input[name="partnerName"]')?.value;
+            const role = row.querySelector('input[name="role"]')?.value;
+            const contactInfo = row.querySelector('input[name="contactInfo"]')?.value;
+            const notes = row.querySelector('input[name="notes"]')?.value;
+            const rowId = row.id.replace('partner_', '');
+            
+            if (partnerName && partnerName.trim() !== '') {
+                const partnerData = {
+                    id: rowId.startsWith('new_') ? null : rowId,
+                    proposalId: '@proposalId',
+                    partnerName: partnerName.trim(),
+                    role: role ? role.trim() : '',
+                    contactInfo: contactInfo ? contactInfo.trim() : '',
+                    notes: notes ? notes.trim() : ''
+                };
+                
+                partners.push(partnerData);
+                
+                // Mevcut ID'leri kaydet
+                if (partnerData.id && !rowId.startsWith('new_')) {
+                    currentPartnerIds.push(partnerData.id);
+                }
+            }
+        });
+        
+        console.log('Found business partners:', partners.length);
+        console.log('Current partner IDs:', currentPartnerIds);
+        
+        // Her bir partner için API çağrısı yap
+        for (let i = 0; i < partners.length; i++) {
+            const partner = partners[i];
+            
+            try {
+                const url = partner.id ? '/Proposals/UpdateBusinessPartner' : '/Proposals/CreateBusinessPartner';
+                const method = partner.id ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(partner)
+                });
+                
+                const result = await response.json();
+                if (!result.success) {
+                    console.error('Error saving business partner:', result.message);
+                    throw new Error(result.message || 'Error saving business partner');
+                }
+                
+                console.log('Business partner saved:', partner.id ? 'updated' : 'created');
+            } catch (error) {
+                console.error('Error saving business partner:', error);
+                throw error;
+            }
+        }
+        
+        // Silinen kayıtları tespit et ve sil
+        for (const existingPartner of existingPartners) {
+            if (existingPartner.id && !currentPartnerIds.includes(existingPartner.id)) {
+                console.log('Deleting business partner:', existingPartner.id);
+                try {
+                    const response = await fetch(`/Proposals/DeleteBusinessPartner/${existingPartner.id}`, {
+                        method: 'DELETE'
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        console.log('Business partner deleted:', existingPartner.id);
+                    } else {
+                        console.error('Error deleting business partner:', result.message);
+                    }
+                } catch (error) {
+                    console.error('Error deleting business partner:', error);
+                }
+            }
+        }
+    }
+
+    function addCompetitionCompanyRow(id = null, companyName = '', competedPrice = '', notes = '') {
+        const tbody = document.getElementById('competitionCompaniesBody');
+        const rowCount = tbody.children.length;
+        
+        const row = document.createElement('tr');
+        row.id = id ? `competition_${id}` : `competition_new_${Date.now()}`;
+        row.innerHTML = `
+            <td>
+                <div class="field-input">
+                    <input type="text" name="companyName" class="form-control" placeholder="Firma adı" value="${companyName || ''}" data-summary-target="companyName" />
+                </div>
+                <div class="field-summary text-muted small" data-summary="companyName">—</div>
+            </td>
+            <td>
+                <div class="field-input">
+                    <input type="number" name="competedPrice" class="form-control" placeholder="Fiyat" step="0.01" value="${competedPrice ?? ''}" data-summary-target="competedPrice" />
+                </div>
+                <div class="field-summary text-muted small" data-summary="competedPrice">—</div>
+            </td>
+            <td>
+                <div class="field-input">
+                    <input type="text" name="notes" class="form-control" placeholder="Notlar" value="${notes || ''}" data-summary-target="notes" />
+                </div>
+                <div class="field-summary text-muted small" data-summary="notes">—</div>
+            </td>
+            <td class="text-nowrap row-actions">
+                <div class="d-flex gap-2 justify-content-end">
+                    <button type="button" class="btn btn-outline-secondary btn-sm toggle-row-btn" onclick="toggleRow(this)" title="Satırı Gizle">
+                        <i class="fas fa-chevron-up"></i>
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm row-delete-btn" onclick="removeRow(this)" title="Satırı Sil">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+        initializeCollapsibleRow(row);
+    }
+
+    function addBusinessPartnerRow(id = null, partnerName = '', role = '', contactInfo = '', notes = '') {
+        const tbody = document.getElementById('businessPartnersBody');
+        const rowCount = tbody.children.length;
+        
+        const row = document.createElement('tr');
+        row.id = id ? `partner_${id}` : `partner_new_${Date.now()}`;
+        row.innerHTML = `
+            <td>
+                <div class="field-input">
+                    <input type="text" name="partnerName" class="form-control" placeholder="Ortak adı" value="${partnerName || ''}" data-summary-target="partnerName" />
+                </div>
+                <div class="field-summary text-muted small" data-summary="partnerName">—</div>
+            </td>
+            <td>
+                <div class="field-input">
+                    <input type="text" name="role" class="form-control" placeholder="Rolü" value="${role || ''}" data-summary-target="role" />
+                </div>
+                <div class="field-summary text-muted small" data-summary="role">—</div>
+            </td>
+            <td>
+                <div class="field-input">
+                    <input type="text" name="contactInfo" class="form-control" placeholder="İletişim bilgisi" value="${contactInfo || ''}" data-summary-target="contactInfo" />
+                </div>
+                <div class="field-summary text-muted small" data-summary="contactInfo">—</div>
+            </td>
+            <td>
+                <div class="field-input">
+                    <input type="text" name="notes" class="form-control" placeholder="Notlar" value="${notes || ''}" data-summary-target="notes" />
+                </div>
+                <div class="field-summary text-muted small" data-summary="notes">—</div>
+            </td>
+            <td class="text-nowrap row-actions">
+                <div class="d-flex gap-2 justify-content-end">
+                    <button type="button" class="btn btn-outline-secondary btn-sm toggle-row-btn" onclick="toggleRow(this)" title="Satırı Gizle">
+                        <i class="fas fa-chevron-up"></i>
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm row-delete-btn" onclick="removeRow(this)" title="Satırı Sil">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+        initializeCollapsibleRow(row);
+    }
+
+    function initializeCollapsibleRow(row) {
+        if (!row) return;
+        row.classList.add('collapsible-row');
+        
+        row.querySelectorAll('[data-summary-target]').forEach(input => {
+            const key = input.getAttribute('data-summary-target');
+            const cell = input.closest('td');
+            if (!cell) return;
+            const summaryEl = cell.querySelector(`[data-summary="${key}"]`);
+            if (!summaryEl) return;
+            
+            const updateFieldSummary = () => {
+                const formatted = formatSummaryValue(input.value, key);
+                summaryEl.textContent = formatted;
+                summaryEl.setAttribute('title', formatted === '—' ? 'Boş' : formatted);
+                updateRowSummary(row);
+            };
+            
+            updateFieldSummary();
+            input.addEventListener('input', updateFieldSummary);
+            input.addEventListener('change', updateFieldSummary);
+        });
+        
+        updateRowSummary(row);
+    }
+    
+    function formatSummaryValue(value, key) {
+        const trimmed = (value || '').toString().trim();
+        if (!trimmed) return '—';
+        
+        if (key === 'competedPrice') {
+            const normalized = parseFloat(trimmed.replace(',', '.'));
+            if (!isNaN(normalized)) {
+                return new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(normalized);
+            }
+        }
+        
+        return trimmed;
+    }
+    
+    function collectRowSummary(row) {
+        const values = [];
+        row.querySelectorAll('[data-summary-target]').forEach(input => {
+            const key = input.getAttribute('data-summary-target');
+            const formatted = formatSummaryValue(input.value, key);
+            if (formatted !== '—') {
+                values.push(formatted);
+            }
+        });
+        return values.join(' • ');
+    }
+    
+    function updateRowSummary(row) {
+        if (!row) return;
+        const summaryText = collectRowSummary(row);
+        row.dataset.summary = summaryText;
+        
+        const toggleBtn = row.querySelector('.toggle-row-btn');
+        if (toggleBtn) {
+            updateToggleTooltip(toggleBtn, row.classList.contains('collapsed'), summaryText);
+        }
+    }
+    
+    function updateToggleTooltip(button, collapsed, summaryText) {
+        const base = collapsed ? 'Satırı Aç' : 'Satırı Gizle';
+        const tooltip = summaryText ? `${base}\n${summaryText}` : base;
+        button.setAttribute('title', tooltip);
+        button.setAttribute('aria-label', tooltip.replace('\n', ' - '));
+    }
+    
+    function toggleRow(button) {
+        const row = button.closest('tr');
+        if (!row) return;
+        
+        const collapsed = row.classList.toggle('collapsed');
+        const icon = button.querySelector('i');
+        
+        if (icon) {
+            icon.classList.toggle('fa-chevron-up', !collapsed);
+            icon.classList.toggle('fa-chevron-down', collapsed);
+        }
+        
+        updateToggleTooltip(button, collapsed, row.dataset.summary || '');
+    }
+    
+    function removeRow(button) {
+        button.closest('tr').remove();
+    }
+
+    function showSuccessMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-success alert-dismissible fade show';
+        alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            <i class="fas fa-check-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+
+    function showErrorMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+        alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            <i class="fas fa-exclamation-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+</script>

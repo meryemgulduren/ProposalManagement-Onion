@@ -1,0 +1,906 @@
+@model SO.Application.Features.Queries.ProposalModule.Proposal.GetByIdProposal.GetByIdProposalQueryResponse
+@using SO.Application.DTOs.ProposalModule.Proposal
+@using SO.Application.Constants
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Work Breakdown Structure";
+    var proposalId = ((SingleProposal)Model?.Result)?.Id.ToString() ?? Context.Request.Query["id"].ToString();
+    var rootDefinitions = ViewBag.WorkPlanRoots as IEnumerable<WorkPlanRootDefinition> ?? WorkPlanDefaults.RootDefinitions;
+    var personnelOptions = ViewBag.WorkPlanPersonnel as IEnumerable<WorkPlanRoleDefinition> ?? WorkPlanDefaults.RoleDefinitions;
+    var exchangeRates = ViewBag.ExchangeRates as SO.Application.Abstractions.Services.CurrencyRates;
+    var rootJson = JsonSerializer.Serialize(rootDefinitions);
+    var personnelJson = JsonSerializer.Serialize(personnelOptions);
+    var exchangeRatesJson = exchangeRates != null 
+        ? JsonSerializer.Serialize(new { USD = exchangeRates.UsdToTry, EUR = exchangeRates.EurToTry })
+        : JsonSerializer.Serialize(new { USD = 34.50m, EUR = 37.80m });
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/commercial.css" />
+    <style>
+        .footer {
+            display: none !important;
+        }
+
+        .tree-card {
+            border-radius: 1rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .tree-card .card-header {
+            border-bottom: 1px solid #e2e8f0;
+            background: #0f172a;
+            color: #fff;
+        }
+
+        .tree-grid-wrapper {
+            border: 1px solid #e2e8f0;
+            border-radius: 0.85rem;
+            overflow: hidden;
+        }
+
+        .tree-grid-table {
+            table-layout: fixed;
+            width: 100%;
+        }
+
+        .tree-grid-table thead th,
+        .tree-grid-table tbody td {
+            padding: 0.55rem 0.75rem;
+            line-height: 1.4;
+        }
+
+        .tree-grid-table thead th {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: #f8fafc;
+            color: #475569;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: normal !important;
+            line-height: 1.2;
+            vertical-align: bottom;
+            word-break: break-word;
+        }
+
+        .tree-grid-table tbody td {
+            vertical-align: middle;
+            border-top: 1px solid #f0f4f8;
+            border-bottom: 1px solid #f0f4f8;
+            font-size: 0.85rem;
+            background: #fff;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tree-grid-table tbody tr:nth-child(odd) td {
+            background: #fbfcff;
+        }
+
+        .tree-grid-table tbody tr:hover td {
+            background: #f2f6ff;
+        }
+
+        .tree-node-cell {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            word-break: break-word;
+        }
+
+        .tree-toggle {
+            width: 1.5rem;
+            height: 1.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            color: #475569;
+        }
+
+        .tree-toggle:focus {
+            outline: none;
+            box-shadow: none;
+        }
+
+        .tree-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: #cbd5f5;
+            display: inline-block;
+        }
+
+        .tree-input,
+        .tree-grid-table input.form-control,
+        .tree-grid-table select.form-select,
+        .tree-grid-table .input-group-text {
+            font-size: 0.85rem;
+            padding: 0.3rem 0.45rem;
+        }
+
+        .tree-grid-table input.form-control,
+        .tree-grid-table select.form-select {
+            border-radius: 0.4rem;
+            min-height: 30px;
+        }
+
+        .tree-grid-table .input-group-text {
+            border-radius: 0.4rem 0 0 0.4rem;
+        }
+
+        .tree-grid-table input[type="number"]::-webkit-inner-spin-button,
+        .tree-grid-table input[type="number"]::-webkit-outer-spin-button {
+            height: auto;
+            margin: auto 0;
+        }
+
+        .tree-actions .btn {
+            padding: 0.25rem 0.55rem;
+        }
+
+        .currency-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.35rem 0.85rem;
+            background: #eef2ff;
+            color: #1d4ed8;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .badge-root {
+            background: #ecfeff;
+            color: #0c4a6e;
+            border: 1px solid #bae6fd;
+            font-size: 0.75rem;
+        }
+
+        .tree-guideline {
+            background: #f8fafc;
+            border-left: 4px solid #c7d2fe;
+            padding: 1rem 1.25rem;
+            border-radius: 0.75rem;
+            font-size: 0.85rem;
+            color: #475569;
+        }
+
+        .tree-badge-muted {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .tree-grid-table .text-truncate {
+            max-width: 280px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tree-grid-table .text-wrap {
+            white-space: normal;
+        }
+    </style>
+}
+
+<div class="container-fluid commercial-scope">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            @{ ViewBag.ProposalId = proposalId; ViewBag.CurrentStep = 5; }
+            <partial name="CommercialStepsSidebar" />
+        </div>
+        <div class="col-12 col-lg-9">
+            <div class="card shadow-sm tree-card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="text-uppercase text-white fw-bold" style="font-size: 1.5rem; letter-spacing: 0.05em;">İş Planı</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline-light btn-sm" id="collapseAllBtn">
+                            <i class="fas fa-compress-alt me-1"></i>Tümünü Daralt
+                        </button>
+                        <button type="button" class="btn btn-outline-light btn-sm" id="expandAllBtn">
+                            <i class="fas fa-expand me-1"></i>Tümünü Aç
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted text-uppercase small fw-semibold mb-1">İş Planı Türü</label>
+                            <select class="form-select" id="planFilterSelect">
+                                <option value="ALL">Tüm Sabit Başlıklar</option>
+                                @foreach (var root in rootDefinitions)
+                                {
+                                    <option value="@root.Key">@root.Title</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted text-uppercase small fw-semibold mb-2">Toplam Maliyet</label>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <div class="currency-badge" id="planGrandTotalTRY">
+                                    <i class="fas fa-lira-sign me-1"></i><span>0,00</span>
+                                </div>
+                                <div class="currency-badge" id="planGrandTotalUSD" style="background: #f0fdf4; color: #166534;">
+                                    <i class="fas fa-dollar-sign me-1"></i><span>0,00</span>
+                                </div>
+                                <div class="currency-badge" id="planGrandTotalEUR" style="background: #fef3c7; color: #92400e;">
+                                    <i class="fas fa-euro-sign me-1"></i><span>0,00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive tree-grid-wrapper">
+                        <table class="table tree-grid-table align-middle mb-0">
+                            <colgroup>
+                                <col style="width:25%">
+                                <col style="width:15%">
+                                <col style="width:8%">
+                                <col style="width:8%">
+                                <col style="width:8%">
+                                <col style="width:10%">
+                                <col style="width:10%">
+                                <col style="width:8%">
+                                <col style="width:8%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>İş Paketi</th>
+                                    <th>Sorumlu</th>
+                                    <th class="text-end">Normal Saat</th>
+                                    <th class="text-end">Ek Mesai</th>
+                                    <th class="text-end">Tatil Mesaisi</th>
+                                    <th class="text-end">Harcırah</th>
+                                    <th class="text-end">Birim Ücret</th>
+                                    <th class="text-end">Toplam</th>
+                                    <th class="text-center text-nowrap">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody id="treeGridBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="wbs-empty text-center py-5 d-none" id="treeEmptyState">
+                        <i class="fas fa-network-wired mb-2" style="font-size: 1.5rem;"></i>
+                        <p class="mb-0 text-muted">Henüz iş paketi eklenmedi.</p>
+                    </div>
+                </div>
+                
+                <!-- Form Actions -->
+                <div class="d-flex justify-content-between align-items-center mt-4 p-3 bg-white rounded shadow-sm">
+                    <div class="text-muted">
+                        <small><i class="fas fa-info-circle me-1"></i>Değişiklikleriniz kaydedilecektir.</small>
+                    </div>
+                    <button type="button" class="btn btn-lg px-4" id="saveTreeBtn" style="background-color: #4a5568; color: white; border: none;">
+                        <i class="fas fa-save me-2"></i>Kaydet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const proposalId = '@proposalId';
+    const rootTemplatePayload = JSON.parse('@Html.Raw(rootJson)');
+    const personnelPayload = JSON.parse('@Html.Raw(personnelJson)');
+    const exchangeRatesPayload = JSON.parse('@Html.Raw(exchangeRatesJson)');
+    const rootTemplates = rootTemplatePayload.map(r => ({ key: r.Key ?? r.key, title: r.Title ?? r.title }));
+    const personnelCatalog = personnelPayload.map(p => ({
+        key: p.Key ?? p.key,
+        label: p.Label ?? p.label,
+        rate: Number(p.DefaultRate ?? p.defaultRate ?? 0)
+    }));
+    window.exchangeRates = {
+        USD: Number(exchangeRatesPayload.USD ?? 34.50),
+        EUR: Number(exchangeRatesPayload.EUR ?? 37.80)
+    };
+    const currencyFormatter = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
+    const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    const eurFormatter = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+
+    let treeData = [];
+    let collapsedState = new Set();
+    let currentFilter = 'ALL';
+
+    let dom = {};
+
+    document.addEventListener('DOMContentLoaded', () => {
+        dom = {
+            tableBody: document.getElementById('treeGridBody'),
+            totalBadgeTRY: document.getElementById('planGrandTotalTRY'),
+            totalBadgeUSD: document.getElementById('planGrandTotalUSD'),
+            totalBadgeEUR: document.getElementById('planGrandTotalEUR'),
+            emptyState: document.getElementById('treeEmptyState'),
+            saveButton: document.getElementById('saveTreeBtn'),
+            filterSelect: document.getElementById('planFilterSelect'),
+            expandAll: document.getElementById('expandAllBtn'),
+            collapseAll: document.getElementById('collapseAllBtn')
+        };
+
+        dom.filterSelect?.addEventListener('change', (evt) => {
+            currentFilter = evt.target.value;
+            renderTree();
+        });
+
+        dom.expandAll?.addEventListener('click', () => {
+            collapsedState.clear();
+            renderTree(false);
+        });
+
+        dom.collapseAll?.addEventListener('click', () => {
+            const flattened = flattenTree(treeData);
+            collapsedState = new Set(flattened.map(row => row.node.clientId));
+            renderTree(false);
+        });
+
+        if (typeof setCommercialStepDone === 'function') {
+            setCommercialStepDone(4);
+        }
+
+        dom.saveButton?.addEventListener('click', saveTree);
+
+        loadTree();
+    });
+
+    async function loadTree() {
+        try {
+            const response = await fetch(`/Proposals/GetWorkPlans?proposalId=${proposalId}`);
+            const data = await response.json();
+            treeData = Array.isArray(data) ? data.map(node => enrichNode(node)) : [];
+            ensureDefaultRoots();
+            renderTree(true);
+        } catch (error) {
+            showToast('İş planı verileri yüklenemedi.', 'danger');
+        }
+    }
+
+    function enrichNode(node) {
+        const children = (node?.children || node?.Children || []).map(child => enrichNode(child));
+        return {
+            id: node?.id ?? node?.Id ?? null,
+            clientId: node?.clientId ?? node?.ClientId ?? cryptoId(),
+            code: node?.code ?? node?.Code ?? '',
+            description: node?.description ?? node?.Description ?? '',
+            resources: node?.resources ?? node?.Resources ?? '',
+            systemKey: node?.systemKey ?? node?.SystemKey ?? null,
+            isSystemRoot: Boolean(node?.isSystemRoot ?? node?.IsSystemRoot),
+            responsiblePersonKey: node?.responsiblePersonKey ?? node?.ResponsiblePersonKey ?? node?.responsibleKey ?? node?.ResponsibleKey ?? null,
+            responsiblePersonName: node?.responsiblePersonName ?? node?.ResponsiblePersonName ?? node?.responsibleName ?? node?.ResponsibleName ?? '',
+            responsibleUnitRate: toNumberOrNull(node?.responsibleUnitRate ?? node?.ResponsibleUnitRate ?? node?.unitRate ?? node?.UnitRate),
+            workingHours: toNumberOrNull(node?.workingHours ?? node?.WorkingHours),
+            overtimeHours: toNumberOrNull(node?.overtimeHours ?? node?.OvertimeHours),
+            weekendHours: toNumberOrNull(node?.weekendHours ?? node?.WeekendHours),
+            perDiem: toNumberOrNull(node?.perDiem ?? node?.PerDiem),
+            totalAmount: toNumberOrNull(node?.totalAmount ?? node?.TotalAmount),
+            children
+        };
+    }
+
+    function ensureDefaultRoots() {
+        const normalized = [];
+        rootTemplates.forEach(template => {
+            const existing = treeData.find(node =>
+                (node.systemKey && node.systemKey === template.key) ||
+                (!node.systemKey && node.description?.trim().toLowerCase() === template.title.toLowerCase()));
+            if (existing) {
+                existing.systemKey = template.key;
+                existing.isSystemRoot = true;
+                normalized.push(existing);
+            } else {
+                normalized.push(createRootNode(template));
+            }
+        });
+
+        const extras = treeData.filter(node => !normalized.includes(node));
+        treeData = [...normalized, ...extras];
+    }
+
+    function createRootNode(template) {
+        return {
+            id: null,
+            clientId: cryptoId(),
+            code: '',
+            description: template.title,
+            resources: '',
+            systemKey: template.key,
+            isSystemRoot: true,
+            responsiblePersonKey: null,
+            responsiblePersonName: '',
+            responsibleUnitRate: null,
+            workingHours: null,
+            overtimeHours: null,
+            weekendHours: null,
+            perDiem: null,
+            totalAmount: 0,
+            children: []
+        };
+    }
+
+    function renderTree(recalculateCodes = false) {
+        if (recalculateCodes) {
+            recalcCodes();
+        }
+
+        const overallTotal = computeTreeTotals(treeData);
+        updateGrandTotalBadge(overallTotal);
+
+        const rootsToRender = currentFilter === 'ALL'
+            ? treeData
+            : treeData.filter(node => node.systemKey === currentFilter);
+
+        const flattened = flattenTree(rootsToRender);
+
+        if (!flattened.length) {
+            dom.emptyState?.classList.remove('d-none');
+            dom.tableBody.innerHTML = '';
+            return;
+        }
+
+        dom.emptyState?.classList.add('d-none');
+        dom.tableBody.innerHTML = flattened.map(({ node, depth }) => renderRow(node, depth)).join('');
+    }
+
+    function recalcCodes(nodes = treeData, parentCode = '') {
+        nodes.forEach((node, index) => {
+            const currentCode = parentCode ? `${parentCode}.${index + 1}` : `${index + 1}`;
+            node.code = currentCode;
+            if (node.children && node.children.length) {
+                recalcCodes(node.children, currentCode);
+            }
+        });
+    }
+
+    function computeTreeTotals(nodes) {
+        return nodes.reduce((total, node) => total + computeNodeTotals(node), 0);
+    }
+
+    function computeNodeTotals(node) {
+        if (!node.children || node.children.length === 0) {
+            const working = asNumber(node.workingHours);
+            const overtime = asNumber(node.overtimeHours);
+            const weekend = asNumber(node.weekendHours);
+            const perDiem = asNumber(node.perDiem);
+            const unitRate = asNumber(node.responsibleUnitRate);
+            const laborHours = working + overtime + weekend;
+            const laborCost = laborHours * unitRate;
+            const total = laborCost + perDiem;
+
+            node.derived = { working, overtime, weekend, perDiem, unitRate, total, isLeaf: true };
+            node.totalAmount = total;
+            return total;
+        }
+
+        let working = 0;
+        let overtime = 0;
+        let weekend = 0;
+        let perDiem = 0;
+        let total = 0;
+
+        node.children.forEach(child => {
+            total += computeNodeTotals(child);
+            working += child.derived?.working ?? 0;
+            overtime += child.derived?.overtime ?? 0;
+            weekend += child.derived?.weekend ?? 0;
+            perDiem += child.derived?.perDiem ?? 0;
+        });
+
+        node.derived = { working, overtime, weekend, perDiem, unitRate: null, total, isLeaf: false };
+        node.totalAmount = total;
+        return total;
+    }
+
+    function refreshTotalsDisplay() {
+        const overallTotal = computeTreeTotals(treeData);
+        updateGrandTotalBadge(overallTotal);
+        syncNodeDisplays(treeData);
+    }
+
+    function updateGrandTotalBadge(totalTRY) {
+        if (dom.totalBadgeTRY) {
+            const span = dom.totalBadgeTRY.querySelector('span');
+            if (span) {
+                // Sadece sayıyı formatla, sembol zaten ikon olarak gösteriliyor
+                span.textContent = asNumber(totalTRY).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }
+        if (dom.totalBadgeUSD && window.exchangeRates) {
+            const totalUSD = totalTRY / window.exchangeRates.USD;
+            const span = dom.totalBadgeUSD.querySelector('span');
+            if (span) {
+                // Sadece sayıyı formatla, sembol zaten ikon olarak gösteriliyor
+                span.textContent = asNumber(totalUSD).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }
+        if (dom.totalBadgeEUR && window.exchangeRates) {
+            const totalEUR = totalTRY / window.exchangeRates.EUR;
+            const span = dom.totalBadgeEUR.querySelector('span');
+            if (span) {
+                // Sadece sayıyı formatla, sembol zaten ikon olarak gösteriliyor
+                span.textContent = asNumber(totalEUR).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }
+    }
+
+    function syncNodeDisplays(nodes) {
+        nodes.forEach(node => {
+            const row = document.querySelector(`tr[data-id="${node.clientId}"]`);
+            if (row) {
+                updateDisplayField(row, 'total', formatCurrency(node.totalAmount ?? 0));
+                if (node.children && node.children.length) {
+                    updateDisplayField(row, 'working', formatHours(node.derived?.working ?? 0));
+                    updateDisplayField(row, 'overtime', formatHours(node.derived?.overtime ?? 0));
+                    updateDisplayField(row, 'weekend', formatHours(node.derived?.weekend ?? 0));
+                    updateDisplayField(row, 'perdiem', formatCurrency(node.derived?.perDiem ?? 0));
+                }
+            }
+            if (node.children && node.children.length) {
+                syncNodeDisplays(node.children);
+            }
+        });
+    }
+
+    function updateDisplayField(row, field, value) {
+        if (!row) return;
+        const el = row.querySelector(`[data-field="${field}"]`);
+        if (el) {
+            el.textContent = value;
+        }
+    }
+
+    function flattenTree(nodes, depth = 0, acc = []) {
+        nodes.forEach(node => {
+            acc.push({ node, depth });
+            if (node.children && node.children.length && !collapsedState.has(node.clientId)) {
+                flattenTree(node.children, depth + 1, acc);
+            }
+        });
+        return acc;
+    }
+
+    function renderRow(node, depth) {
+        const isLeaf = !node.children || node.children.length === 0;
+        const derived = node.derived ?? { working: 0, overtime: 0, weekend: 0, perDiem: 0, total: 0 };
+        const padding = depth * 18;
+        const hasChildren = node.children && node.children.length > 0;
+
+        const toggleButton = hasChildren
+            ? `<button type="button" class="tree-toggle" onclick="toggleCollapse('${node.clientId}')">
+                    <i class="fas ${collapsedState.has(node.clientId) ? 'fa-chevron-right' : 'fa-chevron-down'}"></i>
+               </button>`
+            : '<span class="tree-dot me-2"></span>';
+
+        const nameInput = node.isSystemRoot
+            ? `<div class="fw-semibold mb-0 text-wrap">${escapeHtml(node.description)}</div>`
+            : `<input type="text"
+                     class="form-control form-control-sm tree-input text-wrap"
+                     value="${escapeHtml(node.description ?? '')}"
+                     placeholder="İş paketi adı"
+                     oninput="updateNode('${node.clientId}', 'description', this.value, { render: false })" />`;
+
+        const responsibleCell = isLeaf
+            ? buildResponsibleSelect(node)
+            : '<span class="badge tree-badge-muted">Toplam</span>';
+
+        const workingCell = isLeaf
+            ? `<input type="number" class="form-control form-control-sm text-end" min="0" step="0.25" value="${node.workingHours ?? ''}" oninput="updateNumericNode('${node.clientId}', 'workingHours', this)" />`
+            : `<span class="fw-semibold text-primary" data-field="working">${formatHours(derived.working)}</span>`;
+
+        const overtimeCell = isLeaf
+            ? `<input type="number" class="form-control form-control-sm text-end" min="0" step="0.25" value="${node.overtimeHours ?? ''}" oninput="updateNumericNode('${node.clientId}', 'overtimeHours', this)" />`
+            : `<span class="fw-semibold text-primary" data-field="overtime">${formatHours(derived.overtime)}</span>`;
+
+        const weekendCell = isLeaf
+            ? `<input type="number" class="form-control form-control-sm text-end" min="0" step="0.25" value="${node.weekendHours ?? ''}" oninput="updateNumericNode('${node.clientId}', 'weekendHours', this)" />`
+            : `<span class="fw-semibold text-primary" data-field="weekend">${formatHours(derived.weekend)}</span>`;
+
+        const perDiemCell = isLeaf
+            ? `<div class="input-group input-group-sm flex-nowrap justify-content-end">
+                    <span class="input-group-text">₺</span>
+                    <input type="number" class="form-control text-end" min="0" step="50" value="${node.perDiem ?? ''}" oninput="updateNumericNode('${node.clientId}', 'perDiem', this)" />
+               </div>`
+            : `<span class="fw-semibold text-primary" data-field="perdiem">${formatCurrency(derived.perDiem)}</span>`;
+
+        const unitRateCell = isLeaf
+            ? `<div class="input-group input-group-sm flex-nowrap justify-content-end">
+                    <span class="input-group-text">₺</span>
+                    <input type="number" class="form-control text-end" min="0" step="50" value="${node.responsibleUnitRate ?? ''}" oninput="updateNumericNode('${node.clientId}', 'responsibleUnitRate', this)" />
+               </div>`
+            : '<span class="text-muted">-</span>';
+
+        const totalCell = `<span class="fw-semibold" data-field="total">${formatCurrency(derived.total)}</span>`;
+
+        const actions = `
+            <div class="btn-group btn-group-sm tree-actions">
+                <button type="button" class="btn btn-outline-success" title="Alt kırılım ekle" onclick="addChild('${node.clientId}')">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger" title="${node.isSystemRoot ? 'Sabit ana başlık silinemez' : 'Satırı sil'}" ${node.isSystemRoot ? 'disabled' : ''} onclick="deleteNode('${node.clientId}')">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>`;
+
+        return `
+            <tr data-id="${node.clientId}">
+                <td class="text-start text-wrap">
+                    <div class="tree-node-cell" style="padding-left:${padding}px;">
+                        ${toggleButton}
+                        <div class="flex-grow-1">
+                            <div class="text-muted small">${node.code || '-'}</div>
+                            ${nameInput}
+                        </div>
+                    </div>
+                </td>
+                <td class="text-start">${responsibleCell}</td>
+                <td class="text-end">${workingCell}</td>
+                <td class="text-end">${overtimeCell}</td>
+                <td class="text-end">${weekendCell}</td>
+                <td class="text-end">${perDiemCell}</td>
+                <td class="text-end">${unitRateCell}</td>
+                <td class="text-end">${totalCell}</td>
+                <td class="text-center">${actions}</td>
+            </tr>`;
+    }
+
+    function buildResponsibleSelect(node) {
+        const options = ['<option value="">Sorumlu seçin</option>'];
+        personnelCatalog.forEach(option => {
+            const selected = option.key === node.responsiblePersonKey ? 'selected' : '';
+            options.push(`<option value="${option.key}" data-rate="${option.rate}" ${selected}>${escapeHtml(option.label)}</option>`);
+        });
+        return `<select class="form-select form-select-sm text-truncate" style="width:100%;min-width:0;" onchange="handleResponsibleChange('${node.clientId}', this)">${options.join('')}</select>`;
+    }
+
+    function handleResponsibleChange(clientId, selectEl) {
+        const node = findNode(clientId, treeData);
+        if (!node) return;
+        const value = selectEl.value;
+        if (!value) {
+            node.responsiblePersonKey = null;
+            node.responsiblePersonName = '';
+        } else {
+            const selectedOption = selectEl.options[selectEl.selectedIndex];
+            node.responsiblePersonKey = value;
+            node.responsiblePersonName = selectedOption.text;
+        }
+    }
+
+    function updateNode(clientId, field, value, options = {}) {
+        const node = findNode(clientId, treeData);
+        if (!node) return;
+        node[field] = value;
+        if (options.recalculate) {
+            refreshTotalsDisplay();
+        }
+        if (options.render !== false) {
+            renderTree();
+        }
+    }
+
+    function updateNumericNode(clientId, field, inputEl) {
+        const parsed = toNumberOrNull(inputEl.value);
+        updateNode(clientId, field, parsed, { render: false, recalculate: true });
+    }
+
+    function findNode(clientId, nodes) {
+        for (const node of nodes) {
+            if (node.clientId === clientId) {
+                return node;
+            }
+            const child = node.children ? findNode(clientId, node.children) : null;
+            if (child) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    function addChild(clientId) {
+        const parent = findNode(clientId, treeData);
+        if (!parent) return;
+        parent.children = parent.children || [];
+
+        if (!parent.children.length && hasLeafPayload(parent)) {
+            const confirmed = confirm('Bu satırda girilen değerler temizlenecek ve alt kırılımlar altına taşınacaktır. Devam edilsin mi?');
+            if (!confirmed) return;
+            clearLeafValues(parent);
+        }
+
+        parent.children.push(createChildTemplate());
+        collapsedState.delete(parent.clientId);
+        renderTree(true);
+    }
+
+    function createChildTemplate() {
+        return {
+            id: null,
+            clientId: cryptoId(),
+            code: '',
+            description: '',
+            resources: '',
+            systemKey: null,
+            isSystemRoot: false,
+            responsiblePersonKey: null,
+            responsiblePersonName: '',
+            responsibleUnitRate: null,
+            workingHours: null,
+            overtimeHours: null,
+            weekendHours: null,
+            perDiem: null,
+            totalAmount: 0,
+            children: []
+        };
+    }
+
+    function hasLeafPayload(node) {
+        return Boolean(
+            node.responsiblePersonKey ||
+            (node.workingHours ?? 0) ||
+            (node.overtimeHours ?? 0) ||
+            (node.weekendHours ?? 0) ||
+            (node.perDiem ?? 0)
+        );
+    }
+
+    function clearLeafValues(node) {
+        node.responsiblePersonKey = null;
+        node.responsiblePersonName = '';
+        node.responsibleUnitRate = null;
+        node.workingHours = null;
+        node.overtimeHours = null;
+        node.weekendHours = null;
+        node.perDiem = null;
+        node.totalAmount = 0;
+    }
+
+    function deleteNode(clientId) {
+        const target = findNode(clientId, treeData);
+        if (!target) return;
+        if (target.isSystemRoot) {
+            showToast('Sabit ana başlıklar silinemez.', 'warning');
+            return;
+        }
+        if (!confirm('Bu iş paketini ve tüm alt kırılımlarını silmek istediğinize emin misiniz?')) {
+            return;
+        }
+        treeData = removeNode(clientId, treeData);
+        renderTree(true);
+    }
+
+    function removeNode(clientId, nodes) {
+        return nodes
+            .filter(node => node.clientId !== clientId)
+            .map(node => ({
+                ...node,
+                children: node.children ? removeNode(clientId, node.children) : []
+            }));
+    }
+
+    function toggleCollapse(clientId) {
+        if (collapsedState.has(clientId)) {
+            collapsedState.delete(clientId);
+        } else {
+            collapsedState.add(clientId);
+        }
+        renderTree();
+    }
+
+    async function saveTree() {
+        const payload = {
+            proposalId: proposalId,
+            items: sanitizeNodes(treeData)
+        };
+
+        dom.saveButton.disabled = true;
+        dom.saveButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Kaydediliyor';
+
+        try {
+            const response = await fetch('/Proposals/SaveWorkPlans', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            if (!result?.success) {
+                throw new Error(result?.message || 'İş planı kaydedilemedi.');
+            }
+
+            showToast('İş kırılım yapısı kaydedildi.', 'success');
+            if (typeof setCommercialStepDone === 'function') {
+                setCommercialStepDone(4);
+            }
+            await loadTree();
+        } catch (error) {
+            showToast(error.message || 'İş planı kaydedilirken hata oluştu.', 'danger');
+        } finally {
+            dom.saveButton.disabled = false;
+            dom.saveButton.innerHTML = '<i class="fas fa-save me-2"></i>Kaydet';
+        }
+    }
+
+    function sanitizeNodes(nodes) {
+        return nodes.map(node => ({
+            id: node.id,
+            code: node.code,
+            description: node.description,
+            resources: node.resources,
+            systemKey: node.systemKey,
+            isSystemRoot: node.isSystemRoot,
+            responsiblePersonKey: node.responsiblePersonKey,
+            responsiblePersonName: node.responsiblePersonName,
+            responsibleUnitRate: toNumberOrNull(node.responsibleUnitRate),
+            workingHours: toNumberOrNull(node.workingHours),
+            overtimeHours: toNumberOrNull(node.overtimeHours),
+            weekendHours: toNumberOrNull(node.weekendHours),
+            perDiem: toNumberOrNull(node.perDiem),
+            totalAmount: toNumberOrNull(node.totalAmount),
+            startMonth: null,
+            durationMonths: null,
+            children: sanitizeNodes(node.children || [])
+        }));
+    }
+
+    function toNumberOrNull(value) {
+        if (value === null || value === undefined || value === '') {
+            return null;
+        }
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function showToast(message, variant) {
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${variant} shadow position-fixed bottom-0 end-0 m-4`;
+        toast.style.zIndex = 1080;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3600);
+    }
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatCurrency(value) {
+        return currencyFormatter.format(asNumber(value));
+    }
+
+    function formatHours(value) {
+        return asNumber(value).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function asNumber(value) {
+        return Number.isFinite(value) ? value : 0;
+    }
+
+    function cryptoId() {
+        if (window.crypto?.randomUUID) {
+            return crypto.randomUUID();
+        }
+        return `wbs-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    window.addChild = addChild;
+    window.deleteNode = deleteNode;
+    window.toggleCollapse = toggleCollapse;
+    window.updateNode = updateNode;
+    window.updateNumericNode = updateNumericNode;
+    window.handleResponsibleChange = handleResponsibleChange;
+})();
+</script>
+}
+

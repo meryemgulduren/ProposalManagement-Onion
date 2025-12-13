@@ -1,0 +1,33 @@
+@using SO.Application.DTOs.ProposalModule
+@model ProposalHeaderViewModel
+
+<div class="card shadow-sm mb-3" style="background: #f8f9fa; border: 1px solid #e9ecef;">
+    <div class="card-body py-2 px-3">
+        <div class="row g-2">
+            <div class="col-6">
+                <div class="d-flex align-items-center">
+                    <strong style="font-size: 0.75rem; color: #495057;">Firma Adı:</strong>
+                    <span style="font-size: 0.75rem; color: #6c757d; margin-left: 0.25rem;">@(Model?.CompanyName ?? "Belirtilmemiş")</span>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="d-flex align-items-center">
+                    <strong style="font-size: 0.75rem; color: #495057;">Proje Adı:</strong>
+                    <span style="font-size: 0.75rem; color: #6c757d; margin-left: 0.25rem;">@(Model?.ProposalName ?? "Belirtilmemiş")</span>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="d-flex align-items-center">
+                    <strong style="font-size: 0.75rem; color: #495057;">Proje Kodu:</strong>
+                    <span style="font-size: 0.75rem; color: #6c757d; margin-left: 0.25rem;">@(Model?.ProposalCode ?? "Belirtilmemiş")</span>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="d-flex align-items-center">
+                    <strong style="font-size: 0.75rem; color: #495057;">Proje Sorumlusu:</strong>
+                    <span style="font-size: 0.75rem; color: #6c757d; margin-left: 0.25rem;">@(Model?.PreparedBy ?? "Belirtilmemiş")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

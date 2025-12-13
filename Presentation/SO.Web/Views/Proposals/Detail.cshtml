@@ -1,0 +1,985 @@
+@using System.Globalization
+@using SO.Application.DTOs.ProposalModule.Proposal
+@model SO.Application.DTOs.ProposalModule.Proposal.ProposalDetailViewModel
+
+@{
+    ViewData["Title"] = "Teklif Detayı";
+    var proposal = Model?.Proposal;
+    var culture = CultureInfo.GetCultureInfo("tr-TR");
+
+    string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Approved" => "badge rounded-pill px-3 py-2 bg-success-subtle text-success border border-success border-opacity-25",
+            "Rejected" => "badge rounded-pill px-3 py-2 bg-danger-subtle text-danger border border-danger border-opacity-25",
+            "Sent" => "badge rounded-pill px-3 py-2 bg-warning-subtle text-warning border border-warning border-opacity-25",
+            "Cancelled" => "badge rounded-pill px-3 py-2 bg-secondary-subtle text-secondary border border-secondary border-opacity-25",
+            _ => "badge rounded-pill px-3 py-2 bg-light text-dark border border-light border-opacity-25"
+        };
+    }
+    
+    // Teklif Süresi Hesaplama
+    var daysOpen = proposal != null ? (DateTime.UtcNow - proposal.CreatedDate).Days : 0;
+    var daysOpenText = daysOpen == 0 ? "Bugün Açıldı" : $"{daysOpen} Gündür Açık";
+    
+    // Versiyon Hesaplama (CurrentStep'e göre)
+    var versionNumber = proposal?.CurrentStep > 0 ? proposal.CurrentStep : 1;
+    var versionText = $"Revize {versionNumber}";
+    
+    // Toplam Giderler Hesaplama - Recursive helper function
+    decimal CalculateWorkPlanTotal(WorkBreakdownItem item)
+    {
+        decimal total = item.TotalAmount ?? 0m;
+        if (item.Children != null && item.Children.Any())
+        {
+            total += item.Children.Sum(CalculateWorkPlanTotal);
+        }
+        return total;
+    }
+    
+    var workPlanTotal = proposal?.WorkPlans?.Sum(CalculateWorkPlanTotal) ?? 0m;
+    
+    var expensesTotal = proposal?.Expenses?.Sum(e => 
+    {
+        if (e.TotalPrice.HasValue)
+            return e.TotalPrice.Value;
+        if (e.Quantity.HasValue && e.UnitPrice.HasValue)
+            return e.Quantity.Value * e.UnitPrice.Value;
+        return 0m;
+    }) ?? 0m;
+    
+    var totalExpenses = workPlanTotal + expensesTotal;
+    
+    // Kar Marjı Hesaplama
+    var profitMargin = 0m;
+    var profitMarginText = "+%0";
+    var profitMarginClass = "text-success";
+    if (proposal != null && totalExpenses > 0 && proposal.TotalAmount > 0)
+    {
+        profitMargin = ((proposal.TotalAmount - totalExpenses) / totalExpenses) * 100m;
+        profitMarginText = profitMargin >= 0 ? $"+%{profitMargin:F0}" : $"%{profitMargin:F0}";
+        profitMarginClass = profitMargin >= 0 ? "text-success" : "text-danger";
+    }
+    
+    // Son Aktivite Hesaplama
+    var lastActivityDate = proposal?.UpdatedDate ?? proposal?.CreatedDate ?? DateTime.UtcNow;
+    var timeSinceLastActivity = DateTime.UtcNow - lastActivityDate;
+    string lastActivityText;
+    if (timeSinceLastActivity.TotalMinutes < 60)
+    {
+        var minutes = (int)timeSinceLastActivity.TotalMinutes;
+        lastActivityText = minutes <= 1 ? "Az önce" : $"{minutes} dakika önce";
+    }
+    else if (timeSinceLastActivity.TotalHours < 24)
+    {
+        var hours = (int)timeSinceLastActivity.TotalHours;
+        lastActivityText = hours == 1 ? "1 saat önce" : $"{hours} saat önce";
+    }
+    else
+    {
+        var days = (int)timeSinceLastActivity.TotalDays;
+        lastActivityText = days == 1 ? "1 gün önce" : $"{days} gün önce";
+    }
+}
+
+@if (proposal == null)
+{
+    <div class="container py-5">
+        <div class="alert alert-warning">
+            Görüntülenecek teklif verisi bulunamadı.
+        </div>
+    </div>
+    return;
+}
+
+@section Styles {
+    <style>
+        .hero-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem 2rem;
+            background: #fff;
+        }
+
+        .hero-card h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 0.75rem;
+        }
+
+        .hero-meta {
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .hero-meta i {
+            color: #94a3b8;
+        }
+
+
+        .hero-actions .btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .hero-actions .btn-outline-secondary {
+            color: #64748b;
+            border-color: #e2e8f0;
+            background: #fff;
+        }
+
+        .hero-actions .btn-outline-secondary:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            color: #475569;
+        }
+
+        .hero-actions .btn-outline-primary {
+            color: #2563eb;
+            border-color: #2563eb;
+            background: #fff;
+        }
+
+        .hero-actions .btn-outline-primary:hover {
+            background: #2563eb;
+            color: #fff;
+        }
+
+        .hero-actions .btn-outline-danger {
+            color: #dc2626;
+            border-color: #fecaca;
+            background: #fff;
+        }
+
+        .hero-actions .btn-outline-danger:hover {
+            background: #dc2626;
+            color: #fff;
+            border-color: #dc2626;
+        }
+
+        .modern-tabs {
+            background: #fff;
+            border-radius: 12px 12px 0 0;
+            padding: 0.5rem 1rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .modern-tabs .nav-link {
+            border: none;
+            color: #64748b;
+            font-weight: 500;
+            padding: 0.75rem 1.25rem;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            background: transparent;
+            border-radius: 8px 8px 0 0;
+            margin-right: 0.25rem;
+        }
+
+        .modern-tabs .nav-link:hover {
+            color: #0f172a;
+            background: #f8fafc;
+        }
+
+        .modern-tabs .nav-link.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+            background: #f0f7ff;
+            font-weight: 600;
+        }
+
+        .card-soft {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+        }
+
+        .info-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .info-list li {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.65rem 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .info-list li:last-child {
+            border-bottom: none;
+        }
+
+        .info-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #eff4ff;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+        }
+
+        .timeline-clean {
+            position: relative;
+            padding-left: 2.5rem;
+        }
+
+        .timeline-clean::before {
+            content: '';
+            position: absolute;
+            left: 1rem;
+            top: 0.5rem;
+            bottom: 0.5rem;
+            width: 2px;
+            background: #e2e8f0;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            border: 1px solid #f1f5f9;
+            margin-bottom: 1rem;
+            background: #fff;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.04);
+        }
+
+        .timeline-badge {
+            position: absolute;
+            left: -1.7rem;
+            top: 1.1rem;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #cbd5f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+        }
+
+        .timeline-empty {
+            border: 2px dashed #e2e8f0;
+            border-radius: 16px;
+            padding: 2.5rem;
+            text-align: center;
+            color: #94a3b8;
+        }
+
+
+        .kpi-grid .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.3);
+            background: linear-gradient(135deg, #ffffff, #f8fbff);
+        }
+
+        .note-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .note-list li {
+            padding: 0.65rem 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.9rem;
+        }
+
+        .note-list li:last-child {
+            border-bottom: none;
+        }
+
+        .note-form textarea {
+            resize: none;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .note-form textarea:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+        }
+
+        .note-item {
+            display: flex;
+            gap: 0.85rem;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .note-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: #2563eb;
+            color: #fff;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.25);
+        }
+
+        .note-bubble {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 0.75rem 1rem;
+        }
+
+        .note-dropdown {
+            position: absolute;
+            top: 0;
+            right: 0;
+        }
+
+        .note-dropdown .btn {
+            border: none;
+            color: #94a3b8;
+        }
+
+        .note-dropdown .dropdown-menu {
+            min-width: 140px;
+        }
+    </style>
+}
+
+<div class="container-fluid py-4 proposal-detail-page">
+    <div class="hero-card bg-white mb-4">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-8">
+                <h2 class="mb-2">@proposal.ProposalName</h2>
+                <div class="hero-meta d-flex align-items-center gap-3 flex-wrap">
+                    <span><i class="fas fa-building me-1"></i>@proposal.CompanyName</span>
+                    <span class="@GetStatusBadgeClass(proposal.Status)">@proposal.Status</span>
+                    <span class="text-muted small"><i class="fas fa-calendar me-1"></i>Oluşturulma: @proposal.CreatedDate.ToString("dd MMM yyyy", culture)</span>
+                </div>
+            </div>
+            <div class="col-lg-4 text-lg-end hero-actions d-flex gap-2 justify-content-lg-end flex-wrap">
+                <a asp-action="Preview" asp-route-id="@proposal.Id" class="btn btn-outline-secondary">
+                    <i class="fas fa-file-alt me-1"></i>Önizlemeye Git
+                </a>
+                <a asp-action="Edit" asp-route-id="@proposal.Id" class="btn btn-outline-primary">
+                    <i class="fas fa-edit me-1"></i>Düzenle
+                </a>
+                <form asp-action="Delete" asp-route-id="@proposal.Id" method="post" onsubmit="return confirm('Bu teklifi silmek istediğinize emin misiniz?')" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="fas fa-trash me-1"></i>Sil
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <ul class="nav nav-tabs modern-tabs mb-0" id="proposalDetailTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">Genel Bakış</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="timeline-tab" data-bs-toggle="tab" data-bs-target="#timeline" type="button" role="tab">İşlem Geçmişi</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="files-tab" data-bs-toggle="tab" data-bs-target="#files" type="button" role="tab">Dosyalar & Ekler</button>
+        </li>
+    </ul>
+
+    <div class="tab-content card card-soft mt-3" id="proposalDetailTabsContent">
+        <div class="tab-pane fade show active p-4" id="overview" role="tabpanel">
+            <div class="row g-3 mb-4 kpi-grid">
+                <div class="col-md-3">
+                    <div class="card card-soft border-0">
+                        <div class="card-body">
+                            <span class="text-uppercase text-muted small">Teklif Süresi</span>
+                            <h5 class="mb-0">@daysOpenText</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-soft border-0">
+                        <div class="card-body">
+                            <span class="text-uppercase text-muted small">Versiyon</span>
+                            <h5 class="mb-0">@versionText</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-soft border-0">
+                        <div class="card-body">
+                            <span class="text-uppercase text-muted small">Kar Marjı</span>
+                            <h5 class="mb-0 @profitMarginClass">@profitMarginText</h5>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-soft border-0">
+                        <div class="card-body">
+                            <span class="text-uppercase text-muted small">Son Aktivite</span>
+                            <h5 class="mb-0">@lastActivityText</h5>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="card card-soft mb-4">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <span class="text-uppercase text-muted small">Finansal Özet</span>
+                                    <h5 class="mb-0">Bütçe Dağılımı</h5>
+                                </div>
+                                <span class="badge bg-light text-dark">
+                                    KDV @string.Format("{0:0}", (Model?.VatRate ?? 0.20m) * 100m)%
+                                </span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <tbody>
+                                        <tr>
+                                            <td class="text-muted">Ara Toplam</td>
+                                            <td class="text-end fw-semibold">@string.Format(culture, "{0:N2} {1}", Model.SubTotal, proposal.Currency)</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">KDV (@(Model.VatRate * 100)%)</td>
+                                            <td class="text-end fw-semibold text-warning">@string.Format(culture, "{0:N2} {1}", Model.VatAmount, proposal.Currency)</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Genel Toplam</td>
+                                            <td class="text-end fw-bold text-dark">@string.Format(culture, "{0:N2} {1}", Model.GrandTotal, proposal.Currency)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card card-soft">
+                        <div class="card-body">
+                            <span class="text-uppercase text-muted small">Kapsam Özeti</span>
+                            <h5 class="mb-3">Proje Detayları</h5>
+                            <p class="text-muted mb-0">@(!string.IsNullOrWhiteSpace(proposal.ProjectDescription) ? proposal.ProjectDescription : "Kapsam bilgisi henüz girilmemiştir.")</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card card-soft mb-4">
+                        <div class="card-body">
+                            <span class="text-uppercase text-muted small">Müşteri Kartı</span>
+                            <h5 class="mb-3">@(proposal.CustomerName ?? proposal.CompanyName)</h5>
+                            <ul class="info-list">
+                                <li>
+                                    <div class="info-icon"><i class="fas fa-map-marker-alt"></i></div>
+                                    <span>@(string.IsNullOrWhiteSpace(proposal.CustomerAddress) ? "Adres girilmemiş" : proposal.CustomerAddress)</span>
+                                </li>
+                                <li>
+                                    <div class="info-icon"><i class="fas fa-phone"></i></div>
+                                    <span>@(string.IsNullOrWhiteSpace(proposal.CustomerPhone) ? "Telefon girilmemiş" : proposal.CustomerPhone)</span>
+                                </li>
+                                <li>
+                                    <div class="info-icon"><i class="fas fa-envelope"></i></div>
+                                    <span>@(string.IsNullOrWhiteSpace(proposal.CustomerEmail) ? "E-posta girilmemiş" : proposal.CustomerEmail)</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card card-soft">
+                        <div class="card-body">
+                            <span class="text-uppercase text-muted small">Sorumlu Personel</span>
+                            <h5 class="mb-1">@proposal.PreparedBy</h5>
+                            <p class="text-muted small mb-3">Teklif Sahibi</p>
+                            <div class="d-flex flex-column gap-2">
+                                <div class="d-flex align-items-center gap-2 text-muted">
+                                    <i class="fas fa-clock"></i>
+                                    @proposal.ProposalDate.ToString("dd MMM yyyy", culture)
+                                </div>
+                                <div class="d-flex align-items-center gap-2 text-muted">
+                                    <i class="fas fa-flag"></i>
+                                    @(proposal.ValidUntilDate.HasValue ? proposal.ValidUntilDate.Value.ToString("dd MMM yyyy", culture) : "Geçerlilik tarihi belirtilmemiş")
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-soft mt-4">
+                        <div class="card-body">
+                            <span class="text-uppercase text-muted small">Dahili Notlar</span>
+                            <h5 class="mb-3">Yönetici Notları</h5>
+                            <form class="note-form mb-3" id="noteForm" data-proposal-id="@proposal.Id">
+                                @Html.AntiForgeryToken()
+                                <textarea class="form-control" id="noteContent" rows="3" placeholder="Not ekle..."></textarea>
+                                <div class="text-end">
+                                    <button type="submit" class="btn btn-sm btn-primary mt-2">Notu Ekle</button>
+                                </div>
+                            </form>
+                            <ul class="note-list" id="noteList" data-current-user="@User.Identity?.Name">
+                                @if (Model.Notes?.Any() == true)
+                                {
+                                    foreach (var note in Model.Notes)
+                                    {
+                                        <li class="note-item" data-note-id="@note.Id" data-author-id="@note.CreatedByUserId">
+                                            <div class="note-avatar">@note.Initials</div>
+                                            <div class="flex-grow-1">
+                                                <div class="d-flex justify-content-between">
+                                                    <div class="note-bubble" data-note-content>@note.NoteContent</div>
+                                                    @if (!string.IsNullOrEmpty(note.CreatedByUserId) && note.CreatedByUserId == (Model?.Proposal?.CreatedById ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value))
+                                                    {
+                                                        <div class="note-dropdown dropdown">
+                                                            <button class="btn btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                                <i class="fas fa-ellipsis-h"></i>
+                                                            </button>
+                                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                                <li><a class="dropdown-item note-edit" href="#"><i class="fas fa-pen me-2 text-primary"></i>Düzenle</a></li>
+                                                                <li><a class="dropdown-item note-delete text-danger" href="#"><i class="fas fa-trash me-2"></i>Sil</a></li>
+                                                            </ul>
+                                                        </div>
+                                                    }
+                                                </div>
+                                                <small class="text-muted d-block mt-1">@note.CreatedByUserName • @note.CreatedAt.ToString("dd MMM yyyy HH:mm", culture)</small>
+                                            </div>
+                                        </li>
+                                    }
+                                }
+                                else
+                                {
+                                    <li class="text-muted small">Henüz not eklenmemiş.</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade p-4" id="timeline" role="tabpanel">
+            @if (Model.Activities?.Any() == true)
+            {
+                <div class="timeline-clean">
+                    @foreach (var activity in Model.Activities)
+                    {
+                        <div class="timeline-item">
+                            <div class="timeline-badge @activity.IconColor">
+                                <i class="@activity.IconClass"></i>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-semibold text-dark">@activity.Title</span>
+                            </div>
+                            <p class="text-muted mb-0 small">@activity.Description</p>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <span class="text-muted small">@activity.TimeAgo</span>
+                                <span class="text-muted small">@activity.ActivityDate.ToString("dd MMM yyyy", culture)</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="timeline-empty">
+                    <i class="fas fa-history fa-2x mb-3"></i>
+                    <p class="mb-0">Bu teklif için işlem kaydı bulunamadı.</p>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade p-4" id="files" role="tabpanel">
+            <!-- Dosya Yükleme Formu -->
+            <div class="card card-soft mb-4">
+                <div class="card-body">
+                    <h6 class="mb-3">Dosya Yükle</h6>
+                    <form id="fileUploadForm" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="proposalId" value="@(proposal?.Id ?? Guid.Empty)" />
+                        <div class="mb-3">
+                            <input type="file" class="form-control" id="fileInput" multiple accept="*/*">
+                            <small class="text-muted">Birden fazla dosya seçebilirsiniz. Maksimum dosya boyutu: 50 MB</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-upload me-2"></i>Dosya Yükle
+                        </button>
+                    </form>
+                    <div id="uploadProgress" class="mt-3" style="display: none;">
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
+                        </div>
+                        <small class="text-muted">Dosya yükleniyor...</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Yüklenen Dosyalar Listesi -->
+            <div id="attachmentsList">
+                @if (Model?.Attachments?.Any() == true)
+                {
+                    <div class="list-group">
+                        @foreach (var file in Model.Attachments)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center" data-attachment-id="@file.Id">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-file me-2 text-primary"></i>
+                                        <div>
+                                            <strong>@file.OriginalFileName</strong>
+                                            <div class="text-muted small">
+                                                @file.FileType • @(file.FileSizeInKb) KB • @file.UploadedBy • @file.UploadedAt.ToString("dd MMM yyyy HH:mm", culture)
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a href="/Proposals/DownloadAttachment?attachmentId=@file.Id" class="btn btn-sm btn-outline-primary" title="İndir">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger delete-attachment" data-attachment-id="@file.Id" title="Sil">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="timeline-empty">
+                        <i class="fas fa-folder-open fa-2x mb-3"></i>
+                        <p class="mb-0">Dosya veya ek yüklenmemiş.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Dosya Yükleme İşlevselliği
+        document.addEventListener('DOMContentLoaded', () => {
+            const fileUploadForm = document.getElementById('fileUploadForm');
+            const fileInput = document.getElementById('fileInput');
+            const uploadProgress = document.getElementById('uploadProgress');
+            const attachmentsList = document.getElementById('attachmentsList');
+            const proposalId = document.getElementById('proposalId')?.value;
+
+            if (fileUploadForm && fileInput) {
+                fileUploadForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    if (!fileInput.files || fileInput.files.length === 0) {
+                        alert('Lütfen en az bir dosya seçin!');
+                        return;
+                    }
+
+                    // Dosya boyutu kontrolü (50 MB)
+                    const maxSize = 50 * 1024 * 1024; // 50 MB
+                    for (let file of fileInput.files) {
+                        if (file.size > maxSize) {
+                            alert(`Dosya boyutu çok büyük: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB). Maksimum 50 MB olabilir.`);
+                            return;
+                        }
+                    }
+
+                    uploadProgress.style.display = 'block';
+                    const submitButton = fileUploadForm.querySelector('button[type="submit"]');
+                    submitButton.disabled = true;
+
+                    try {
+                        const formData = new FormData();
+                        formData.append('proposalId', proposalId);
+                        for (let file of fileInput.files) {
+                            formData.append('files', file);
+                        }
+
+                        const token = fileUploadForm.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                        
+                        const response = await fetch('/Proposals/UploadAttachment', {
+                            method: 'POST',
+                            headers: {
+                                'RequestVerificationToken': token
+                            },
+                            body: formData
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            alert(result.message);
+                            fileInput.value = '';
+                            // Sayfayı yenile ama "Dosyalar & Ekler" sekmesinde kal
+                            // URL'ye hash ekleyerek aktif sekmeyi koru
+                            const currentUrl = window.location.href.split('#')[0];
+                            window.location.href = currentUrl + '#files';
+                            // Hash eklendikten sonra sayfayı yenile
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 50);
+                        } else {
+                            alert('Hata: ' + result.message);
+                        }
+                    } catch (error) {
+                        console.error('Dosya yükleme hatası:', error);
+                        alert('Dosya yükleme sırasında bir hata oluştu!');
+                    } finally {
+                        uploadProgress.style.display = 'none';
+                        submitButton.disabled = false;
+                    }
+                });
+            }
+
+            // Dosya Silme İşlevselliği
+            document.querySelectorAll('.delete-attachment').forEach(button => {
+                button.addEventListener('click', async function() {
+                    const attachmentId = this.dataset.attachmentId;
+                    
+                    if (!confirm('Bu dosyayı silmek istediğinize emin misiniz?')) {
+                        return;
+                    }
+
+                    try {
+                        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                        
+                        const response = await fetch('/Proposals/DeleteAttachment', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': token
+                            },
+                            body: JSON.stringify({ attachmentId: attachmentId })
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            alert(result.message);
+                            // Dosya öğesini listeden kaldır
+                            const attachmentItem = document.querySelector(`[data-attachment-id="${attachmentId}"]`);
+                            if (attachmentItem) {
+                                attachmentItem.remove();
+                            }
+                            
+                            // Eğer liste boşaldıysa boş mesaj göster
+                            const remainingItems = attachmentsList.querySelectorAll('[data-attachment-id]');
+                            if (remainingItems.length === 0) {
+                                attachmentsList.innerHTML = `
+                                    <div class="timeline-empty">
+                                        <i class="fas fa-folder-open fa-2x mb-3"></i>
+                                        <p class="mb-0">Dosya veya ek yüklenmemiş.</p>
+                                    </div>
+                                `;
+                            }
+                        } else {
+                            alert('Hata: ' + result.message);
+                        }
+                    } catch (error) {
+                        console.error('Dosya silme hatası:', error);
+                        alert('Dosya silme sırasında bir hata oluştu!');
+                    }
+                });
+            });
+        });
+
+        // Sayfa yüklendiğinde URL hash'ine göre aktif sekmeyi ayarla
+        document.addEventListener('DOMContentLoaded', () => {
+            // URL hash'ini kontrol et
+            const hash = window.location.hash;
+            if (hash === '#files') {
+                // "Dosyalar & Ekler" sekmesini aktif et
+                const filesTab = document.getElementById('files-tab');
+                const overviewTab = document.getElementById('overview-tab');
+                const timelineTab = document.getElementById('timeline-tab');
+                
+                if (filesTab && overviewTab) {
+                    // Tüm sekmelerden active class'ını kaldır
+                    overviewTab.classList.remove('active');
+                    timelineTab?.classList.remove('active');
+                    filesTab.classList.add('active');
+                    
+                    // Tüm tab-pane'lerden active class'ını kaldır
+                    document.getElementById('overview')?.classList.remove('show', 'active');
+                    document.getElementById('timeline')?.classList.remove('show', 'active');
+                    document.getElementById('files')?.classList.add('show', 'active');
+                }
+            }
+        });
+
+        // Not işlevselliği (mevcut kod)
+        document.addEventListener('DOMContentLoaded', () => {
+            const noteForm = document.getElementById('noteForm');
+            const noteList = document.getElementById('noteList');
+            const noteContent = document.getElementById('noteContent');
+
+            if (!noteForm || !noteList || !noteContent) return;
+
+            const appendNote = (note) => {
+                const li = document.createElement('li');
+                li.className = 'note-item';
+                li.dataset.noteId = note.id;
+                li.dataset.authorId = note.authorId ?? '';
+                li.innerHTML = `
+                    <div class="note-avatar">${note.initials}</div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between">
+                            <div class="note-bubble" data-note-content>${note.content}</div>
+                            ${note.canManage ? `
+                                <div class="note-dropdown dropdown">
+                                    <button class="btn btn-sm" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-h"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item note-edit" href="#"><i class="fas fa-pen me-2 text-primary"></i>Düzenle</a></li>
+                                        <li><a class="dropdown-item note-delete text-danger" href="#"><i class="fas fa-trash me-2"></i>Sil</a></li>
+                                    </ul>
+                                </div>` : ''}
+                        </div>
+                        <small class="text-muted d-block mt-1">${note.author} • ${note.createdAt}</small>
+                    </div>
+                `;
+                noteList.prepend(li);
+            };
+
+            const sendRequest = async (url, payload) => {
+                const token = noteForm.querySelector('input[name="__RequestVerificationToken"]').value;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify(payload)
+                });
+                return response.json();
+            };
+
+            noteForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const content = noteContent.value.trim();
+                if (!content) {
+                    noteContent.focus();
+                    return;
+                }
+
+                const proposalId = noteForm.dataset.proposalId;
+
+                try {
+                    const result = await sendRequest('@Url.Action("AddNote", "Proposals")', { proposalId, noteContent: content });
+                    if (result?.success) {
+                        appendNote({
+                            ...result.note,
+                            authorId: result.note.authorId,
+                            canManage: true
+                        });
+                        noteContent.value = '';
+                        noteContent.focus();
+                    } else {
+                        alert(result?.message ?? 'Not kaydedilirken bir hata oluştu.');
+                    }
+                } catch (error) {
+                    console.error(error);
+                    alert('Not kaydedilirken bir hata oluştu.');
+                }
+            });
+
+            noteList.addEventListener('click', async (e) => {
+                const deleteBtn = e.target.closest('.note-delete');
+                const editBtn = e.target.closest('.note-edit');
+
+                const listItem = e.target.closest('.note-item');
+                if (!listItem) return;
+
+                const noteId = listItem.dataset.noteId;
+
+                if (deleteBtn) {
+                    e.preventDefault();
+                    if (!confirm('Bu notu silmek istediğinizden emin misiniz?')) return;
+                    try {
+                        const result = await sendRequest('@Url.Action("DeleteNote", "Proposals")', { noteId });
+                        if (result?.success) {
+                            listItem.style.opacity = '0';
+                            setTimeout(() => listItem.remove(), 300);
+                        } else {
+                            alert(result?.message ?? 'Not silinirken hata oluştu.');
+                        }
+                    } catch (error) {
+                        console.error(error);
+                        alert('Not silinirken hata oluştu.');
+                    }
+                }
+
+                if (editBtn) {
+                    e.preventDefault();
+                    const bubble = listItem.querySelector('[data-note-content]');
+                    if (!bubble || listItem.querySelector('textarea')) return;
+
+                    const originalText = bubble.textContent.trim();
+                    const textarea = document.createElement('textarea');
+                    textarea.className = 'form-control form-control-sm';
+                    textarea.value = originalText;
+                    textarea.rows = 3;
+
+                    const actionRow = document.createElement('div');
+                    actionRow.className = 'mt-2 d-flex gap-2';
+                    actionRow.innerHTML = `
+                        <button class="btn btn-sm btn-success">Kaydet</button>
+                        <button class="btn btn-sm btn-outline-secondary">İptal</button>
+                    `;
+
+                    const cancelBtn = actionRow.querySelector('.btn-outline-secondary');
+                    const saveBtn = actionRow.querySelector('.btn-success');
+
+                    bubble.style.display = 'none';
+                    bubble.insertAdjacentElement('afterend', textarea);
+                    textarea.insertAdjacentElement('afterend', actionRow);
+                    textarea.focus();
+
+                    cancelBtn.addEventListener('click', (evt) => {
+                        evt.preventDefault();
+                        textarea.remove();
+                        actionRow.remove();
+                        bubble.style.display = '';
+                    });
+
+                    saveBtn.addEventListener('click', async (evt) => {
+                        evt.preventDefault();
+                        const newContent = textarea.value.trim();
+                        if (!newContent) {
+                            textarea.focus();
+                            return;
+                        }
+
+                        try {
+                            const result = await sendRequest('@Url.Action("UpdateNote", "Proposals")', { noteId, content: newContent });
+                            if (result?.success) {
+                                bubble.textContent = result.note.content;
+                                textarea.remove();
+                                actionRow.remove();
+                                bubble.style.display = '';
+                            } else {
+                                alert(result?.message ?? 'Not güncellenirken hata oluştu.');
+                            }
+                        } catch (error) {
+                            console.error(error);
+                            alert('Not güncellenirken hata oluştu.');
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+}
+
+

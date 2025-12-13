@@ -1,0 +1,517 @@
+@* Kimlik doğrulaması yapılmış kullanıcılar için Dashboard sayfası *@
+@model SO.Application.DTOs.Dashboard.DashboardStatisticsDto
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Panel";
+}
+
+<div class="container-fluid px-4 py-4 bg-light-gray">
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg">
+            <div class="enterprise-stat-card border-l-gray">
+                <div class="position-relative z-1">
+                    <div class="stat-label">TASLAK</div>
+                    <div class="stat-value text-dark">@(Model?.DraftProposalsCount ?? 0)</div>
+                </div>
+                <i class="fas fa-file-alt stat-icon-bg"></i>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg">
+            <div class="enterprise-stat-card border-l-blue">
+                <div class="position-relative z-1">
+                    <div class="stat-label">GÖNDERİLDİ</div>
+                    <div class="stat-value text-primary">@(Model?.SentProposalsCount ?? 0)</div>
+                </div>
+                <i class="fas fa-paper-plane stat-icon-bg"></i>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg">
+            <div class="enterprise-stat-card border-l-green">
+                <div class="position-relative z-1">
+                    <div class="stat-label">ONAYLANDI</div>
+                    <div class="stat-value text-success">@(Model?.ApprovedProposalsCount ?? 0)</div>
+                </div>
+                <i class="fas fa-check-circle stat-icon-bg"></i>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg">
+            <div class="enterprise-stat-card border-l-red">
+                <div class="position-relative z-1">
+                    <div class="stat-label">REDDEDİLDİ</div>
+                    <div class="stat-value text-danger">@(Model?.RejectedProposalsCount ?? 0)</div>
+                </div>
+                <i class="fas fa-times-circle stat-icon-bg"></i>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-lg">
+            <div class="enterprise-stat-card border-l-yellow">
+                <div class="position-relative z-1">
+                    <div class="stat-label">İPTAL EDİLDİ</div>
+                    <div class="stat-value text-warning">@(Model?.CancelledProposalsCount ?? 0)</div>
+                </div>
+                <i class="fas fa-ban stat-icon-bg"></i>
+            </div>
+        </div>
+    </div>
+
+    @{
+        var conversionRate = Model?.CommercialConversionRate ?? 0m;
+        var conversionLevel = Model?.CommercialConversionLevel ?? "danger";
+
+        // Daha kurumsal, mat renkler
+        var conversionColor = conversionLevel switch
+        {
+            "success" => "#059669", // Mat Zümrüt Yeşili
+            "warning" => "#d97706", // Mat Turuncu
+            _ => "#dc2626"          // Mat Kırmızı
+        };
+
+        var normalizedConversion = Math.Clamp((double)conversionRate, 0, 100);
+
+        // Gauge Grafik ayarları (Daha ince)
+        var radius = 90;
+        var circumference = Math.PI * radius;
+        var circumferenceStr = circumference.ToString("0.##", CultureInfo.InvariantCulture);
+        var dashOffset = circumference - (normalizedConversion / 100d * circumference);
+        var dashOffsetStr = dashOffset.ToString("0.##", CultureInfo.InvariantCulture);
+
+        var conversionMessage = string.IsNullOrWhiteSpace(Model?.CommercialConversionMessage)
+        ? "Henüz yeterli veri yok."
+        : Model!.CommercialConversionMessage;
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7 col-xl-8">
+            <div class="enterprise-card h-100">
+                <div class="enterprise-card-header">
+                    <h5 class="enterprise-card-title">
+                        <i class="fas fa-history me-2 text-muted small"></i>Son İşlem Geçmişi
+                    </h5>
+                </div>
+                <div class="enterprise-card-body p-0">
+                    @if (Model?.BusinessActivities != null && Model.BusinessActivities.Any())
+                    {
+                        <div class="timeline-clean p-4" id="initialActivities">
+                            @foreach (var activity in Model.BusinessActivities.Take(3))
+                            {
+                                // Mantık aynı
+                                var combinedText = $"{activity.Title} {activity.Description} {activity.Status}".ToLower();
+                                string indicatorClass = "indicator-gray";
+                                string iconClass = "fas fa-circle";
+
+                                if (combinedText.Contains("approved") || combinedText.Contains("onaylandı") || combinedText.Contains("success"))
+                                {
+                                    indicatorClass = "indicator-success";
+                                    iconClass = "fas fa-check";
+                                }
+                                else if (combinedText.Contains("rejected") || combinedText.Contains("reddedildi"))
+                                {
+                                    indicatorClass = "indicator-danger";
+                                    iconClass = "fas fa-times";
+                                }
+                                else if (combinedText.Contains("updated") || combinedText.Contains("güncellendi"))
+                                {
+                                    indicatorClass = "indicator-primary";
+                                    iconClass = "fas fa-pencil-alt";
+                                }
+                                else if (combinedText.Contains("created") || combinedText.Contains("oluşturuldu"))
+                                {
+                                    indicatorClass = "indicator-info";
+                                    iconClass = "fas fa-plus";
+                                }
+
+                                // Türkçeleştirme (Kısa)
+                                Func<string, string> translateToTurkish = (text) =>
+                                {
+                                    if (string.IsNullOrEmpty(text)) return text;
+                                    return text
+                                                    .Replace("Proposal for", "Teklif:")
+                                                    .Replace("proposal for", "Teklif:")
+                                                    .Replace("has been approved", "onaylandı")
+                                                    .Replace("Approved", "Onaylandı")
+                                                    .Replace("approved", "onaylandı")
+                                                    .Replace("Rejected", "Reddedildi")
+                                                    .Replace("rejected", "reddedildi")
+                                                    .Replace("Draft", "Taslak")
+                                                    .Replace("Proposal", "Teklif")
+                                                    .Replace("Created", "Oluşturuldu")
+                                                    .Replace("Updated", "Güncellendi")
+                                                    .Replace("Mevcut durum:", "Durum:");
+                                };
+
+                                var cleanTitle = activity.RelatedEntityName ?? activity.Title;
+                                cleanTitle = translateToTurkish(cleanTitle);
+                                if (cleanTitle.Contains(":")) { cleanTitle = cleanTitle.Split(':').Last().Trim(); }
+
+                                var translatedDescription = translateToTurkish(activity.Description ?? "");
+                                var proposalUrl = !string.IsNullOrEmpty(activity.Id) ? $"/Proposals/Edit/{activity.Id}" : "#";
+
+                                // DEĞİŞİKLİK BURADA: Tüm satır tıklanabilir bir link oldu
+                                <a href="@proposalUrl" class="timeline-item-clean text-decoration-none d-block">
+                                    <div class="timeline-indicator @indicatorClass">
+                                        <i class="@iconClass"></i>
+                                    </div>
+                                    <div class="timeline-content">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-dark fw-bold">@cleanTitle</span>
+                                            <span class="timeline-date">@activity.TimeAgo</span>
+                                        </div>
+                                        <p class="timeline-desc text-muted mb-0">@translatedDescription</p>
+                                    </div>
+                                </a>
+                            }
+                        </div>
+
+                        @if (Model.BusinessActivities.Count > 3)
+                        {
+                            <div class="timeline-clean p-4 pt-0" id="hiddenActivities" style="display: none;">
+                                @foreach (var activity in Model.BusinessActivities.Skip(3))
+                                {
+                                    // (Mantık aynı)
+                                    var combinedText = $"{activity.Title} {activity.Description} {activity.Status}".ToLower();
+                                    string indicatorClass = "indicator-gray";
+                                    string iconClass = "fas fa-circle";
+                                    if (combinedText.Contains("approved") || combinedText.Contains("onaylandı")) { indicatorClass = "indicator-success"; iconClass = "fas fa-check"; }
+                                    else if (combinedText.Contains("rejected") || combinedText.Contains("reddedildi")) { indicatorClass = "indicator-danger"; iconClass = "fas fa-times"; }
+                                    else if (combinedText.Contains("updated") || combinedText.Contains("güncellendi")) { indicatorClass = "indicator-primary"; iconClass = "fas fa-pencil-alt"; }
+                                    else if (combinedText.Contains("created") || combinedText.Contains("oluşturuldu")) { indicatorClass = "indicator-info"; iconClass = "fas fa-plus"; }
+
+                                    Func<string, string> translateToTurkish = (text) => { return text.Replace("Proposal for", "Teklif:").Replace("Approved", "Onaylandı").Replace("Rejected", "Reddedildi"); };
+                                    var cleanTitle = activity.RelatedEntityName ?? activity.Title;
+                                    if (cleanTitle.Contains(":")) { cleanTitle = cleanTitle.Split(':').Last().Trim(); }
+                                    var translatedDescription = activity.Description ?? "";
+                                    var proposalUrl = !string.IsNullOrEmpty(activity.Id) ? $"/Proposals/Edit/{activity.Id}" : "#";
+
+                                    // DEĞİŞİKLİK BURADA: Tüm satır tıklanabilir bir link oldu
+                                    <a href="@proposalUrl" class="timeline-item-clean text-decoration-none d-block">
+                                        <div class="timeline-indicator @indicatorClass">
+                                            <i class="@iconClass"></i>
+                                        </div>
+                                        <div class="timeline-content">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="text-dark fw-bold">@cleanTitle</span>
+                                                <span class="timeline-date">@activity.TimeAgo</span>
+                                            </div>
+                                            <p class="timeline-desc text-muted mb-0">@translatedDescription</p>
+                                        </div>
+                                    </a>
+                                }
+                            </div>
+                            <div class="text-center pb-3">
+                                <button class="btn btn-sm btn-outline-secondary" id="showMoreBtn" onclick="toggleActivities()">
+                                    Tümünü Göster
+                                </button>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-inbox fa-2x mb-2 opacity-50"></i>
+                            <p>Henüz işlem kaydı yok.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5 col-xl-4">
+            <div class="enterprise-card h-100">
+                <div class="enterprise-card-header">
+                    <h5 class="enterprise-card-title">
+                        <i class="fas fa-chart-pie me-2 text-muted small"></i>Başarı Analizi
+                    </h5>
+                </div>
+                <div class="enterprise-card-body d-flex flex-column justify-content-center align-items-center py-4">
+                    <div class="conversion-gauge position-relative">
+                        <svg class="gauge-svg" viewBox="0 0 200 110" width="220" height="120">
+                            <path class="gauge-track" d="M10,100 A90,90 0 0,1 190,100" fill="none" stroke="#f1f5f9" stroke-width="8" stroke-linecap="round" />
+                            <path class="gauge-fill" d="M10,100 A90,90 0 0,1 190,100" fill="none" stroke="@conversionColor" stroke-width="8" stroke-linecap="round" style="stroke-dasharray: @(circumferenceStr); stroke-dashoffset: @(dashOffsetStr);" />
+                        </svg>
+                        <div class="gauge-value-overlay">
+                            <span class="percentage" style="color:#1e293b">@normalizedConversion.ToString("0")<span style="font-size:1.5rem">%</span></span>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <h6 class="fw-bold mb-1 text-dark">Ticari Teklif Dönüşümü</h6>
+                        <p class="text-muted small mb-2">
+                            @(Model?.CommercialWonCount ?? 0) kazanılan / @(Model?.CommercialValidDealsCount ?? 0) toplam
+                        </p>
+                        <span class="badge bg-light text-dark border">@conversionMessage</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* === ENTERPRISE THEME (CİDDİ KURUMSAL) === */
+        .bg-light-gray {
+            background-color: #f8fafc;
+        }
+
+        /* 1. STAT CARDS: Minimalist, Beyaz, Sol Çizgili */
+        .enterprise-stat-card {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+            border-left-width: 4px;
+            transition: transform 0.2s;
+            height: 100%;
+            position: relative; /* İkon için gerekli */
+            overflow: hidden; /* İkon taşmasın */
+        }
+
+            .enterprise-stat-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            }
+
+        /* Şeffaf Arka Plan İkonu - GERİ GELDİ */
+        .stat-icon-bg {
+            position: absolute;
+            right: -10px;
+            bottom: -10px;
+            font-size: 5rem;
+            color: rgba(0,0,0,0.05); /* Çok soluk gri */
+            transform: rotate(-15deg);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .border-l-gray {
+            border-left-color: #64748b;
+        }
+
+        .border-l-blue {
+            border-left-color: #2563eb;
+        }
+
+        .border-l-green {
+            border-left-color: #10b981;
+        }
+
+        .border-l-red {
+            border-left-color: #ef4444;
+        }
+
+        .border-l-yellow {
+            border-left-color: #f59e0b;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -0.5px;
+        }
+
+        .stat-icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        /* Subtle Backgrounds for Icons */
+        .bg-gray-subtle {
+            background-color: #f1f5f9;
+        }
+
+        .bg-blue-subtle {
+            background-color: #eff6ff;
+        }
+
+        .bg-green-subtle {
+            background-color: #f0fdf4;
+        }
+
+        .bg-red-subtle {
+            background-color: #fef2f2;
+        }
+
+        .bg-yellow-subtle {
+            background-color: #fffbeb;
+        }
+
+        /* 2. MAIN CARDS */
+        .enterprise-card {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .enterprise-card-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            background-color: #ffffff;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+        .enterprise-card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #334155;
+            margin: 0;
+        }
+
+        /* 3. CLEAN TIMELINE (Tıklanabilir) */
+        .timeline-clean {
+            position: relative;
+        }
+
+            .timeline-clean::before {
+                content: '';
+                position: absolute;
+                left: 19px;
+                top: 1.5rem;
+                bottom: 1.5rem;
+                width: 2px;
+                background: #e2e8f0;
+                z-index: 0;
+            }
+
+        /* DEĞİŞİKLİK BURADA: Tıklanabilir satır için hover efekti */
+        .timeline-item-clean {
+            position: relative;
+            padding-left: 3rem;
+            padding-bottom: 1.5rem;
+            transition: background-color 0.2s;
+            border-radius: 6px;
+            margin: -0.5rem; /* Padding'i dengelemek için negatif margin */
+            padding: 1rem 1rem 1rem 3.5rem;
+        }
+
+            .timeline-item-clean:hover {
+                background-color: #f1f5f9;
+            }
+
+            .timeline-item-clean:last-child {
+                padding-bottom: 1rem;
+            }
+
+        .timeline-indicator {
+            position: absolute;
+            left: 0.5rem;
+            top: 1rem;
+            width: 40px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            z-index: 1;
+            font-size: 0.9rem;
+        }
+
+        .indicator-success {
+            color: #10b981;
+        }
+
+        .indicator-danger {
+            color: #ef4444;
+        }
+
+        .indicator-primary {
+            color: #2563eb;
+        }
+
+        .indicator-info {
+            color: #0ea5e9;
+        }
+
+        .indicator-gray {
+            color: #94a3b8;
+        }
+
+        .timeline-date {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-family: monospace;
+        }
+
+        .timeline-desc {
+            font-size: 0.85rem;
+            line-height: 1.4;
+            color: #475569;
+        }
+
+        /* 4. GAUGE REFINEMENTS */
+        .gauge-svg {
+            overflow: visible;
+        }
+
+        .percentage {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .gauge-value-overlay {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+        }
+
+        /* Mobile Fixes */
+        @@media (max-width: 768px) {
+            .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .timeline-item-clean {
+                padding-left: 2.5rem;
+                padding-top: 0.5rem;
+            }
+
+            .timeline-clean::before {
+                left: 15px;
+            }
+
+            .timeline-indicator {
+                left: 0;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        window.toggleActivities = function() {
+            const hiddenActivities = document.getElementById('hiddenActivities');
+            const showMoreBtn = document.getElementById('showMoreBtn');
+            if (hiddenActivities.style.display === 'none') {
+                hiddenActivities.style.display = 'block';
+                showMoreBtn.textContent = 'Daha Az Göster';
+            } else {
+                hiddenActivities.style.display = 'none';
+                showMoreBtn.textContent = 'Tümünü Göster';
+            }
+        }
+    </script>
+}

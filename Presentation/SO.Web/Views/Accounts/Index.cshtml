@@ -1,0 +1,634 @@
+﻿@{
+    ViewData["Title"] = "Müşteri Yönetimi";
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="page-header fade-in" style="padding: 1.5rem 2rem; margin-bottom: 1.5rem;">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="h3 fw-bold mb-1">Müşteri Yönetimi</h2>
+                <p class="text-muted mb-0" style="font-size: 0.9rem;">
+                    Müşteri ilişkilerinizi, iletişim bilgilerini ve iş detaylarını yönetin
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <button class="btn btn-primary new-customer-btn" data-bs-toggle="modal" data-bs-target="#createAccountModal">
+                    Yeni Müşteri Ekle
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Container -->
+    <div id="alertContainer"></div>
+
+    <!-- Clients Table -->
+    <div class="card">
+        <div class="card-header" style="padding: 0.75rem 1.25rem;">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h3 class="card-title mb-0 me-3" style="font-size: 1.1rem; font-weight: 600;">Müşteri Listesi</h3>
+                <div class="d-flex flex-wrap gap-2 align-items-center flex-grow-1">
+                    <div style="width: 220px; flex-shrink: 0;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0" style="padding: 0.35rem 0.5rem;"><i class="fas fa-search text-muted" style="font-size: 0.75rem;"></i></span>
+                            <input type="text" class="form-control border-start-0" id="searchInput" placeholder="Ara..." style="font-size: 0.875rem;">
+                        </div>
+                    </div>
+                    <select class="form-select form-select-sm" id="statusFilter" style="width: 165px; flex-shrink: 0;">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="true">Aktif</option>
+                        <option value="false">Pasif</option>
+                    </select>
+                    <select class="form-select form-select-sm" id="sortBy" style="width: 165px; flex-shrink: 0;">
+                        <option value="companyName">Şirket Adı</option>
+                        <option value="createdDate">Oluşturulma Tarihi</option>
+                        <option value="contactPerson">İletişim Kişisi</option>
+                    </select>
+                    <button class="btn btn-outline-secondary btn-sm" id="clearFilters" style="white-space: nowrap; padding: 0.35rem 0.65rem;">
+                        <i class="fas fa-times" style="font-size: 0.75rem;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="accountsTable" class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Şirket Adı</th>
+                            <th>İletişim Kişisi</th>
+                            <th>E-posta</th>
+                            <th>Telefon</th>
+                            <th>Vergi Dairesi</th>
+                            <th>Durum</th>
+                            <th class="text-center">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data will be loaded via AJAX -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <small class="text-muted"><span id="showingCount">0</span> / <span id="totalCount">0</span> müşteri gösteriliyor</small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-primary" id="prevPage">Önceki</button>
+                        <button type="button" class="btn btn-outline-primary" id="nextPage">Sonraki</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state" style="display: none;">
+        <h3>Müşteri Bulunamadı</h3>
+        <p>İlk müşterinizi ekleyerek başlayın</p>
+        <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#createAccountModal">
+            İlk Müşteriyi Ekle
+        </button>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Yükleniyor...</span>
+        </div>
+    </div>
+</div>
+
+<!-- Create Account Modal -->
+<div class="modal fade" id="createAccountModal" tabindex="-1" aria-labelledby="createAccountModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="createAccountModalLabel">Yeni Müşteri Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="createAccountForm">
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="CompanyName" class="form-label fw-bold">Şirket Adı *</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="CompanyName" name="CompanyName" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="CompanyName"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="ContactPerson" class="form-label fw-bold">İletişim Kişisi</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="ContactPerson" name="ContactPerson" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="ContactPerson"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="Email" class="form-label fw-bold">E-posta *</label>
+                                <div class="floating-input">
+                                    <input type="email" class="form-input" id="Email" name="Email" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="Email"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="PhoneNumber" class="form-label fw-bold">Telefon Numarası</label>
+                                <div class="input-group">
+                                    <span class="input-group-text prefix-code">+90</span>
+                                    <div class="floating-input flex-grow-1">
+                                        <input type="tel" class="form-input" id="PhoneNumber" name="PhoneNumber" placeholder=" ">
+                                        <label class="floating-label visually-hidden" for="PhoneNumber"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="TaxOffice" class="form-label fw-bold">Vergi Dairesi</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="TaxOffice" name="TaxOffice" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="TaxOffice"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="TaxNumber" class="form-label fw-bold">Vergi Numarası</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="TaxNumber" name="TaxNumber" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="TaxNumber"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="IsActive" name="IsActive" checked>
+                                <label class="form-check-label fw-bold" for="IsActive">Aktif Hesap</label>
+                                <div class="form-text">
+                                    <i class="fas fa-lightbulb me-1"></i>
+                                    Aktif müşteriler yeni teklifler için seçilebilir
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="auth-button">Müşteri Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Account Modal -->
+<div class="modal fade" id="editAccountModal" tabindex="-1" aria-labelledby="editAccountModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="editAccountModalLabel">Müşteriyi Düzenle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="editAccountForm">
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="EditId" name="Id">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditCompanyName" class="form-label fw-bold">Şirket Adı *</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditCompanyName" name="CompanyName" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="EditCompanyName"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditContactPerson" class="form-label fw-bold">İletişim Kişisi</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditContactPerson" name="ContactPerson" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="EditContactPerson"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditEmail" class="form-label fw-bold">E-posta *</label>
+                                <div class="floating-input">
+                                    <input type="email" class="form-input" id="EditEmail" name="Email" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="EditEmail"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditPhoneNumber" class="form-label fw-bold">Telefon Numarası</label>
+                                <div class="input-group">
+                                    <span class="input-group-text prefix-code">+90</span>
+                                    <div class="floating-input flex-grow-1">
+                                        <input type="tel" class="form-input" id="EditPhoneNumber" name="PhoneNumber" placeholder=" ">
+                                        <label class="floating-label visually-hidden" for="EditPhoneNumber"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditTaxOffice" class="form-label fw-bold">Vergi Dairesi</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditTaxOffice" name="TaxOffice" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="EditTaxOffice"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditTaxNumber" class="form-label fw-bold">Vergi Numarası</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditTaxNumber" name="TaxNumber" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="EditTaxNumber"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="EditIsActive" name="IsActive">
+                                <label class="form-check-label fw-bold" for="EditIsActive">Aktif Hesap</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="auth-button">Müşteriyi Güncelle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Account Details Modal -->
+<div class="modal fade" id="accountDetailsModal" tabindex="-1" aria-labelledby="accountDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="accountDetailsModalLabel">
+                    <i class="fas fa-info-circle me-2 text-info"></i>
+                    Müşteri Detayları
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4 fw-semibold text-muted">Şirket Adı:</dt>
+                            <dd class="col-sm-8" id="DetailsCompanyName"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">İletişim Kişisi:</dt>
+                            <dd class="col-sm-8" id="DetailsContactPerson"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">E-posta:</dt>
+                            <dd class="col-sm-8" id="DetailsEmail"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Telefon:</dt>
+                            <dd class="col-sm-8" id="DetailsPhoneNumber"></dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4 fw-semibold text-muted">Vergi Dairesi:</dt>
+                            <dd class="col-sm-8" id="DetailsTaxOffice"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Vergi Numarası:</dt>
+                            <dd class="col-sm-8" id="DetailsTaxNumber"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Durum:</dt>
+                            <dd class="col-sm-8" id="DetailsIsActive"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Oluşturulma Tarihi:</dt>
+                            <dd class="col-sm-8" id="DetailsCreatedDate"></dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Kapat
+                </button>
+                <button type="button" class="auth-button" id="editFromDetails">
+                    <i class="fas fa-edit me-2"></i>Müşteriyi Düzenle
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteConfirmModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Silme Onayı
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">
+                    Bu müşteriyi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz ve ilişkili teklifleri etkileyecektir.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>İptal
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">
+                    <i class="fas fa-trash me-2"></i>Müşteriyi Sil
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contact Persons Modal -->
+<div class="modal fade" id="contactPersonsModal" tabindex="-1" aria-labelledby="contactPersonsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="contactPersonsModalLabel">Kontakt Kişiler</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="mb-0">Kontakt Kişi Listesi</h6>
+                    <button type="button" class="btn btn-primary btn-sm" id="addContactPersonBtn">
+                        <i class="fas fa-plus me-2"></i>Yeni Kontakt Kişi Ekle
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover" id="contactPersonsTable">
+                        <thead>
+                            <tr>
+                                <th>Ad Soyad</th>
+                                <th>Ünvan</th>
+                                <th>Telefon</th>
+                                <th>E-posta</th>
+                                <th>Adres</th>
+                                <th>Durum</th>
+                                <th class="text-center">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be loaded via AJAX -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Contact Person Modal -->
+<div class="modal fade" id="createContactPersonModal" tabindex="-1" aria-labelledby="createContactPersonModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="createContactPersonModalLabel">Yeni Kontakt Kişi Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="createContactPersonForm">
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Ad Soyad *</label>
+                            <input type="text" class="form-control" id="contactPersonName" name="Name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Ünvan</label>
+                            <input type="text" class="form-control" id="contactPersonTitle" name="Title">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Telefon</label>
+                            <input type="tel" class="form-control" id="contactPersonPhone" name="Phone">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">E-posta</label>
+                            <input type="email" class="form-control" id="contactPersonEmail" name="Email">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">Adres *</label>
+                            <select class="form-select" id="contactPersonAddressId" name="AddressId" required>
+                                <option value="">-- Adres seçin --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="contactPersonIsActive" name="IsActive" checked>
+                                <label class="form-check-label" for="contactPersonIsActive">
+                                    Aktif
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Contact Person Modal -->
+<div class="modal fade" id="editContactPersonModal" tabindex="-1" aria-labelledby="editContactPersonModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="editContactPersonModalLabel">Kontakt Kişi Düzenle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="editContactPersonForm">
+                <input type="hidden" id="editContactPersonId" name="Id">
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Ad Soyad *</label>
+                            <input type="text" class="form-control" id="editContactPersonName" name="Name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Ünvan</label>
+                            <input type="text" class="form-control" id="editContactPersonTitle" name="Title">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Telefon</label>
+                            <input type="tel" class="form-control" id="editContactPersonPhone" name="Phone">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">E-posta</label>
+                            <input type="email" class="form-control" id="editContactPersonEmail" name="Email">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">Adres *</label>
+                            <select class="form-select" id="editContactPersonAddressId" name="AddressId" required>
+                                <option value="">-- Adres seçin --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="editContactPersonIsActive" name="IsActive">
+                                <label class="form-check-label" for="editContactPersonIsActive">
+                                    Aktif
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">Güncelle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* Compact Filter Design in Card Header */
+        .card-header {
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .card-header .input-group-sm .form-control {
+            font-size: 0.875rem;
+            padding: 0.35rem 0.5rem;
+            border-left: none;
+        }
+        
+        .card-header .input-group-sm .form-select,
+        .card-header .input-group-sm .btn {
+            font-size: 0.875rem;
+            padding: 0.35rem 0.65rem;
+        }
+        
+        .card-header .input-group-text {
+            padding: 0.35rem 0.5rem;
+            background: white;
+            border-right: none;
+        }
+        
+        .card-header .form-control:focus,
+        .card-header .form-select:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+        }
+        
+        @@media (max-width: 768px) {
+            .card-header .d-flex.flex-wrap {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+            
+            .card-header .d-flex.flex-wrap > div,
+            .card-header select,
+            .card-header .input-group {
+                width: 100% !important;
+                min-width: 100% !important;
+            }
+        }
+
+        /* Match Yeni Müşteri button with Teklif Oluştur styling */
+        .new-customer-btn {
+            background: #1e293b;
+            border: none;
+            color: #fff;
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9375rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Contact Person Modal - Address Dropdown Fix */
+        #createContactPersonModal .form-select,
+        #editContactPersonModal .form-select {
+            line-height: 1.5 !important;
+            padding: 0.5rem 0.75rem !important;
+            min-height: 38px;
+            height: auto !important;
+            display: flex;
+            align-items: center;
+            vertical-align: middle;
+        }
+        
+        #createContactPersonModal .form-select option,
+        #editContactPersonModal .form-select option {
+            padding: 0.5rem 0.75rem;
+            line-height: 1.5;
+        }
+
+        .new-customer-btn:hover,
+        .new-customer-btn:focus {
+            background: #334155;
+            color: #fff;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+        
+        /* Şirket Adı, İletişim Kişisi, E-posta, Telefon ve Vergi Dairesi sütunlarındaki ikonları gizle */
+        #accountsTable tbody td:nth-child(1) i.fa-building,
+        #accountsTable tbody td:nth-child(2) i.fa-user,
+        #accountsTable tbody td:nth-child(3) i.fa-envelope,
+        #accountsTable tbody td:nth-child(4) i.fa-phone,
+        #accountsTable tbody td:nth-child(5) i.fa-map-marker-alt {
+            display: none !important;
+        }
+        
+        /* İkon kaldırıldıktan sonra gereksiz div'leri düzelt */
+        #accountsTable tbody td:nth-child(1) .d-flex,
+        #accountsTable tbody td:nth-child(2) .d-flex,
+        #accountsTable tbody td:nth-child(3) .d-flex,
+        #accountsTable tbody td:nth-child(4) .d-flex,
+        #accountsTable tbody td:nth-child(5) .d-flex {
+            display: block !important;
+        }
+        
+        /* İşlemler sütunundaki ikonları tam ortala */
+        #accountsTable thead th:nth-child(7),
+        #accountsTable tbody td:nth-child(7) {
+            text-align: center !important;
+        }
+        
+        #accountsTable tbody td:nth-child(7) .action-buttons {
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            gap: 0.3rem !important;
+            margin: 0 auto !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/js/accounts.js" asp-append-version="true"></script>
+}

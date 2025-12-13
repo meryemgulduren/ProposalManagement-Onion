@@ -1,0 +1,652 @@
+@using SO.Application.Features.Queries.ProposalModule.Proposal.GetByIdProposal
+@model GetByIdProposalQueryResponse
+
+@{
+    ViewData["Title"] = "Ticari Teklif - Taşeron Giderleri";
+    var proposal = Model.Result as SO.Application.DTOs.ProposalModule.Proposal.SingleProposal;
+    var proposalId = proposal.Id.ToString();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/commercial.css" />
+    <style>
+        .footer {
+            display: none !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+}
+
+<div class="container-fluid commercial-scope">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            @{ ViewBag.ProposalId = proposalId; ViewBag.CurrentStep = 7; }
+            <partial name="CommercialStepsSidebar" />
+        </div>
+        <div class="col-12 col-lg-9">
+            <!-- Proje Bilgi Kartı -->
+            
+            <div class="card shadow-sm compact-card">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h3 class="card-title mb-0" style="color: #fff !important;">Taşeron Giderleri</h3>
+                </div>
+                <div class="card-body">
+                    <form id="subcontractorExpensesForm">
+                        @Html.AntiForgeryToken()
+                        
+                        <!-- 1. SGK -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted fw-semibold">SGK</h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExpenseRow('SGK', 'sgkBody')">
+                                    <i class="fas fa-plus me-1"></i>Satır Ekle
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.875rem;">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-2 text-center" style="width: 20%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">SİG. ÇALIŞILAN GÜN</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">KİŞİ SAYISI</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">BİRİM FİYAT</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TOPLAM ÜCRET</th>
+                                            <th class="py-2 text-center" style="width: 30%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">AÇIKLAMA</th>
+                                            <th class="py-2 text-center" style="width: 5%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">İŞLEM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sgkBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 2. SEYAHAT/ULAŞIM -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted fw-semibold">Seyahat/Ulaşım</h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExpenseRow('SEYAHAT/ULAŞIM', 'seyahatBody')">
+                                    <i class="fas fa-plus me-1"></i>Satır Ekle
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.875rem;">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-2 text-center" style="width: 20%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TÜRÜ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">GİDİŞ/DÖNÜŞ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">BİRİM FİYAT</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TOPLAM ÜCRET</th>
+                                            <th class="py-2 text-center" style="width: 30%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">AÇIKLAMA</th>
+                                            <th class="py-2 text-center" style="width: 5%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">İŞLEM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="seyahatBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 3. KONAKLAMA/YEMEK -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted fw-semibold">Konaklama/Yemek</h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExpenseRow('KONAKLAMA/YEMEK', 'konaklamaBody')">
+                                    <i class="fas fa-plus me-1"></i>Satır Ekle
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.875rem;">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-2 text-center" style="width: 20%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TÜRÜ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">KONAKLAMA SÜRESİ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">BİRİM FİYAT</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TOPLAM ÜCRET</th>
+                                            <th class="py-2 text-center" style="width: 30%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">AÇIKLAMA</th>
+                                            <th class="py-2 text-center" style="width: 5%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">İŞLEM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="konaklamaBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 4. İSG GİDERLERİ -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted fw-semibold">İSG Giderleri</h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExpenseRow('İSG GİDERLERİ', 'guvenlikBody')">
+                                    <i class="fas fa-plus me-1"></i>Satır Ekle
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.875rem;">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-2 text-center" style="width: 20%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TÜRÜ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">KİŞİ SAYISI</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">BİRİM FİYAT</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TOPLAM ÜCRET</th>
+                                            <th class="py-2 text-center" style="width: 30%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">AÇIKLAMA</th>
+                                            <th class="py-2 text-center" style="width: 5%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">İŞLEM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="guvenlikBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 5. İŞ EKİPMANLARI -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted fw-semibold">İş Ekipmanları</h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExpenseRow('İŞ EKİPMANLARI', 'kiyafetBody')">
+                                    <i class="fas fa-plus me-1"></i>Satır Ekle
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.875rem;">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-2 text-center" style="width: 20%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TÜRÜ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">Çalışma Günü</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">BİRİM FİYAT</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TOPLAM ÜCRET</th>
+                                            <th class="py-2 text-center" style="width: 30%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">AÇIKLAMA</th>
+                                            <th class="py-2 text-center" style="width: 5%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">İŞLEM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="kiyafetBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 6. DİĞER GİDERLER -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted fw-semibold">Diğer Giderler</h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExpenseRow('DİĞER GİDERLER', 'digerBody')">
+                                    <i class="fas fa-plus me-1"></i>Satır Ekle
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.875rem;">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-2 text-center" style="width: 20%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TÜRÜ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">Miktar</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">BİRİM FİYAT</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TOPLAM ÜCRET</th>
+                                            <th class="py-2 text-center" style="width: 30%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">AÇIKLAMA</th>
+                                            <th class="py-2 text-center" style="width: 5%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">İŞLEM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="digerBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 7. GENEL GİDERLER -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 text-muted fw-semibold">Genel Giderler</h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExpenseRow('GENEL GİDERLER', 'genelBody')">
+                                    <i class="fas fa-plus me-1"></i>Satır Ekle
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.875rem;">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-2 text-center" style="width: 20%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TÜRÜ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">ÇALIŞMA GÜNÜ</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">BİRİM FİYAT</th>
+                                            <th class="py-2 text-center" style="width: 15%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">TOPLAM ÜCRET</th>
+                                            <th class="py-2 text-center" style="width: 30%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">AÇIKLAMA</th>
+                                            <th class="py-2 text-center" style="width: 5%; background-color: #eff6ff; color: #1e40af; font-weight: 600;">İŞLEM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="genelBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Genel Toplam -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card" style="background-color: #f8f9fa; border-radius: 8px;">
+                                    <div class="card-body py-3">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="mb-0 fw-bold" style="color: #495057;">Toplam Taşeron Giderleri</h5>
+                                            </div>
+                                            <div class="d-flex gap-4">
+                                                <div class="text-center">
+                                                    <div class="text-muted" style="font-size: 0.9rem;">TL</div>
+                                                    <div class="fw-bold" style="font-size: 1.2rem; color: #28a745;">
+                                                        <span id="totalTL">0.00</span>
+                                                    </div>
+                                                </div>
+                                                <div class="text-center">
+                                                    <div class="text-muted" style="font-size: 0.9rem;">USD</div>
+                                                    <div class="fw-bold" style="font-size: 1.2rem; color: #007bff;">
+                                                        <span id="totalUSD">0.00</span>
+                                                    </div>
+                                                </div>
+                                                <div class="text-center">
+                                                    <div class="text-muted" style="font-size: 0.9rem;">EUR</div>
+                                                    <div class="fw-bold" style="font-size: 1.2rem; color: #17a2b8;">
+                                                        <span id="totalEUR">0.00</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between align-items-center mt-4 p-3 bg-white rounded shadow-sm">
+                            <div class="text-muted">
+                                <small><i class="fas fa-info-circle me-1"></i>Değişiklikleriniz kaydedilecektir.</small>
+                            </div>
+                            <button type="submit" class="btn btn-lg px-4" style="background-color: #4a5568; color: white; border: none;">
+                                <i class="fas fa-save me-2"></i>Kaydet
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const proposalId = '@proposalId';
+    const categories = ['sgkBody', 'seyahatBody', 'konaklamaBody', 'guvenlikBody', 'kiyafetBody', 'digerBody', 'genelBody'];
+    const categoryNames = ['SGK', 'SEYAHAT/ULAŞIM', 'KONAKLAMA/YEMEK', 'İSG GİDERLERİ', 'İŞ EKİPMANLARI', 'DİĞER GİDERLER', 'GENEL GİDERLER'];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAllExpenses();
+        loadExchangeRates(); // Kurları yükle
+        
+        document.getElementById('subcontractorExpensesForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalBtnText = submitBtn.innerHTML;
+            
+            // Disable button and show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Kaydediliyor...';
+            
+            try {
+                await saveAllExpenses();
+            } finally {
+                // Re-enable button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnText;
+            }
+        });
+    });
+
+    async function loadAllExpenses() {
+        try {
+            const response = await fetch(`/Proposals/GetSubcontractorExpenses?proposalId=${proposalId}`);
+            const expenses = await response.json();
+            
+            // Clear all tables
+            categories.forEach(bodyId => {
+                document.getElementById(bodyId).innerHTML = '';
+            });
+            
+            // Load expenses by category
+            expenses.forEach(expense => {
+                const bodyId = getCategoryBodyId(expense.category);
+                if (bodyId) {
+                    addExpenseRowWithData(bodyId, expense);
+                }
+            });
+            
+            // Tüm satırlar yüklendikten sonra toplamları hesapla
+            setTimeout(() => {
+                categories.forEach(bodyId => {
+                    const tbody = document.getElementById(bodyId);
+                    const rows = tbody.querySelectorAll('tr');
+                    rows.forEach(row => {
+                        if (row.id) {
+                            calculateRowTotal(row.id);
+                        }
+                    });
+                });
+                calculateTotal();
+            }, 200);
+        } catch (error) {
+            console.error('Error loading expenses:', error);
+        }
+    }
+
+    function getCategoryBodyId(category) {
+        const map = {
+            'SGK': 'sgkBody',
+            'SEYAHAT/ULAŞIM': 'seyahatBody',
+            'KONAKLAMA/YEMEK': 'konaklamaBody',
+            'İSG GİDERLERİ': 'guvenlikBody',
+            'İŞ EKİPMANLARI': 'kiyafetBody',
+            'DİĞER GİDERLER': 'digerBody',
+            'GENEL GİDERLER': 'genelBody'
+        };
+        return map[category];
+    }
+
+    function addExpenseRow(category, bodyId) {
+        const tbody = document.getElementById(bodyId);
+        const rowId = `expense_${bodyId}_${Date.now()}`;
+        
+        const row = document.createElement('tr');
+        row.id = rowId;
+        let quantityPlaceholder = '0';
+        if (bodyId === 'seyahatBody') {
+            quantityPlaceholder = 'Gidiş/Dönüş';
+        } else if (bodyId === 'konaklamaBody') {
+            quantityPlaceholder = 'Konaklama Süresi';
+        } else if (bodyId === 'guvenlikBody') {
+            quantityPlaceholder = 'Kişi Sayısı';
+        } else if (bodyId === 'genelBody') {
+            quantityPlaceholder = 'Çalışma Günü';
+        }
+        row.innerHTML = `
+            <td><input type="text" class="form-control form-control-sm" name="type" placeholder="Türü giriniz" /></td>
+            <td><input type="number" class="form-control form-control-sm quantity-input" name="quantity" placeholder="${quantityPlaceholder}" onchange="calculateRowTotal('${rowId}')" oninput="calculateRowTotal('${rowId}')" /></td>
+            <td><input type="number" step="0.01" class="form-control form-control-sm unit-price-input" name="unitPrice" placeholder="0.00" onchange="calculateRowTotal('${rowId}')" oninput="calculateRowTotal('${rowId}')" /></td>
+            <td><input type="number" step="0.01" class="form-control form-control-sm total-price" name="totalPrice" placeholder="0.00" readonly style="background-color: #e9ecef;" /></td>
+            <td><input type="text" class="form-control form-control-sm" name="description" placeholder="Açıklama" /></td>
+            <td class="text-center">
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeExpenseRow('${rowId}')" title="Sil">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    }
+
+    function addExpenseRowWithData(bodyId, expense) {
+        const tbody = document.getElementById(bodyId);
+        const rowId = `expense_${bodyId}_${Date.now()}`;
+        
+        const row = document.createElement('tr');
+        row.id = rowId;
+        row.dataset.expenseId = expense.id;
+        let quantityPlaceholder = '0';
+        if (bodyId === 'seyahatBody') {
+            quantityPlaceholder = 'Gidiş/Dönüş';
+        } else if (bodyId === 'konaklamaBody') {
+            quantityPlaceholder = 'Konaklama Süresi';
+        } else if (bodyId === 'guvenlikBody') {
+            quantityPlaceholder = 'Kişi Sayısı';
+        } else if (bodyId === 'genelBody') {
+            quantityPlaceholder = 'Çalışma Günü';
+        }
+        row.innerHTML = `
+            <td><input type="text" class="form-control form-control-sm" name="type" value="${expense.type || ''}" placeholder="Türü giriniz" /></td>
+            <td><input type="number" class="form-control form-control-sm quantity-input" name="quantity" value="${expense.quantity || ''}" placeholder="${quantityPlaceholder}" onchange="calculateRowTotal('${rowId}')" oninput="calculateRowTotal('${rowId}')" /></td>
+            <td><input type="number" step="0.01" class="form-control form-control-sm unit-price-input" name="unitPrice" value="${expense.unitPrice || ''}" placeholder="0.00" onchange="calculateRowTotal('${rowId}')" oninput="calculateRowTotal('${rowId}')" /></td>
+            <td><input type="number" step="0.01" class="form-control form-control-sm total-price" name="totalPrice" value="${expense.totalPrice || ''}" placeholder="0.00" readonly style="background-color: #e9ecef;" /></td>
+            <td><input type="text" class="form-control form-control-sm" name="description" value="${expense.description || ''}" placeholder="Açıklama" /></td>
+            <td class="text-center">
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeExpenseRow('${rowId}')" title="Sil">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    }
+
+    function removeExpenseRow(rowId) {
+        const row = document.getElementById(rowId);
+        if (row) {
+            row.remove();
+            calculateTotal();
+        }
+    }
+
+    // Satır bazında toplam hesaplama (quantity * unitPrice)
+    function calculateRowTotal(rowId) {
+        const row = document.getElementById(rowId);
+        if (!row) return;
+        
+        const quantityInput = row.querySelector('[name="quantity"]');
+        const unitPriceInput = row.querySelector('[name="unitPrice"]');
+        const totalPriceInput = row.querySelector('[name="totalPrice"]');
+        
+        if (!quantityInput || !unitPriceInput || !totalPriceInput) return;
+        
+        const quantity = parseFloat(quantityInput.value) || 0;
+        const unitPrice = parseFloat(unitPriceInput.value) || 0;
+        const totalPrice = quantity * unitPrice;
+        
+        totalPriceInput.value = totalPrice.toFixed(2);
+        
+        // Genel toplamları güncelle
+        calculateTotal();
+    }
+
+    let exchangeRates = { usdRate: 34.50, eurRate: 37.80 }; // Varsayılan kurlar
+
+    async function loadExchangeRates() {
+        try {
+            const response = await fetch('/Proposals/GetCurrentExchangeRates');
+            const data = await response.json();
+            exchangeRates.usdRate = data.usdRate;
+            exchangeRates.eurRate = data.eurRate;
+            console.log('Güncel kurlar yüklendi (TCMB):', data.updatedAt);
+            calculateTotal(); // Kurlar yüklendikten sonra toplamları yeniden hesapla
+        } catch (error) {
+            console.error('Kur bilgisi alınamadı, varsayılan kurlar kullanılıyor:', error);
+        }
+    }
+
+    function calculateTotal() {
+        let totalTL = 0;
+        let totalUSD = 0;
+        let totalEUR = 0;
+        
+        categories.forEach(bodyId => {
+            const tbody = document.getElementById(bodyId);
+            const rows = tbody.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                const totalPriceInput = row.querySelector('[name="totalPrice"]');
+                if (!totalPriceInput) return;
+                
+                const totalPrice = parseFloat(totalPriceInput.value) || 0;
+                
+                // Döviz tipine göre toplamları ayır (varsayılan TL)
+                // Not: Taşeron giderlerinde döviz seçimi yok, hepsi TL olarak kabul ediliyor
+                totalTL += totalPrice;
+            });
+        });
+        
+        // TL'yi USD ve EUR'a çevir
+        const totalUSDConverted = totalTL / exchangeRates.usdRate;
+        const totalEURConverted = totalTL / exchangeRates.eurRate;
+        
+        document.getElementById('totalTL').textContent = totalTL.toFixed(2);
+        document.getElementById('totalUSD').textContent = totalUSDConverted.toFixed(2);
+        document.getElementById('totalEUR').textContent = totalEURConverted.toFixed(2);
+    }
+
+    async function saveAllExpenses() {
+        try {
+            // Önce mevcut tüm giderleri al
+            let existingExpenses = [];
+            try {
+                const response = await fetch(`/Proposals/GetSubcontractorExpenses?proposalId=${proposalId}`);
+                existingExpenses = await response.json() || [];
+                console.log('Existing subcontractor expenses:', existingExpenses.length);
+            } catch (error) {
+                console.error('Error getting existing expenses:', error);
+            }
+            
+            const allExpenses = [];
+            const currentExpenseIds = [];
+            
+            categories.forEach((bodyId, index) => {
+                const tbody = document.getElementById(bodyId);
+                const rows = tbody.querySelectorAll('tr');
+                const category = categoryNames[index];
+                
+                console.log(`Kategori: ${category}, Tablo ID: ${bodyId}, Satır sayısı: ${rows.length}`);
+                
+                rows.forEach(row => {
+                    const expenseId = row.dataset.expenseId;
+                    const type = row.querySelector('[name="type"]').value;
+                    const quantity = parseInt(row.querySelector('[name="quantity"]').value) || null;
+                    const unitPrice = parseFloat(row.querySelector('[name="unitPrice"]').value) || null;
+                    const totalPrice = parseFloat(row.querySelector('[name="totalPrice"]').value) || null;
+                    const description = row.querySelector('[name="description"]').value;
+                    
+                    if (type.trim() || description.trim() || totalPrice) {
+                        const expenseData = {
+                            id: expenseId || null,
+                            proposalId: proposalId,
+                            category: category,
+                            type: type,
+                            quantity: quantity,
+                            unitPrice: unitPrice,
+                            totalPrice: totalPrice,
+                            description: description,
+                            notes: ''
+                        };
+                        console.log(`Eklenen gider:`, expenseData);
+                        allExpenses.push(expenseData);
+                        
+                        // Mevcut ID'leri kaydet
+                        if (expenseId) {
+                            currentExpenseIds.push(expenseId);
+                        }
+                    } else {
+                        console.log(`Boş satır atlandı (${category})`);
+                    }
+                });
+            });
+            
+            // Save all expenses
+            console.log(`Toplam kaydedilecek gider sayısı: ${allExpenses.length}`);
+            
+            for (const expense of allExpenses) {
+                if (expense.id) {
+                    console.log(`Güncelleniyor:`, expense);
+                    const response = await fetch('/Proposals/UpdateSubcontractorExpense', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        body: JSON.stringify(expense)
+                    });
+                    const result = await response.json();
+                    console.log(`Güncelleme sonucu:`, result);
+                } else {
+                    console.log(`Oluşturuluyor:`, expense);
+                    const response = await fetch('/Proposals/CreateSubcontractorExpense', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        body: JSON.stringify(expense)
+                    });
+                    const result = await response.json();
+                    console.log(`Oluşturma sonucu:`, result);
+                }
+            }
+            
+            // Silinen kayıtları tespit et ve sil
+            for (const existingExpense of existingExpenses) {
+                if (existingExpense.id && !currentExpenseIds.includes(existingExpense.id)) {
+                    console.log('Deleting subcontractor expense:', existingExpense.id);
+                    try {
+                        const response = await fetch(`/Proposals/DeleteSubcontractorExpense?id=${existingExpense.id}`, {
+                            method: 'POST',
+                            headers: {
+                                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                            }
+                        });
+                        const result = await response.json();
+                        if (result.success) {
+                            console.log('Subcontractor expense deleted:', existingExpense.id);
+                        } else {
+                            console.error('Error deleting subcontractor expense:', result.message);
+                        }
+                    } catch (error) {
+                        console.error('Error deleting subcontractor expense:', error);
+                    }
+                }
+            }
+            
+            showSuccessMessage('Taşeron giderleri başarıyla kaydedildi!');
+            
+            if (window.setCommercialStepDone) {
+                window.setCommercialStepDone(6);
+            }
+            
+            await loadAllExpenses();
+            
+            // Sayfa yönlendirmesi yapılmıyor, aynı sayfada kalıyor
+            return true;
+        } catch (error) {
+            console.error('Error saving subcontractor expenses:', error);
+            showErrorMessage('Taşeron giderleri kaydedilirken bir hata oluştu');
+            return false;
+        }
+    }
+
+    function showSuccessMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-success alert-dismissible fade show';
+        alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            <i class="fas fa-check-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+
+    function showErrorMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+        alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            <i class="fas fa-exclamation-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+    
+    async function exportToWord() {
+        // Önce taşeron giderlerini kaydet
+        const saved = await saveAllExpenses();
+        
+        if (saved) {
+            // Giderler kaydedildi, şimdi Word dosyasını indir
+            setTimeout(() => {
+                window.location.href = '@Url.Action("ExportCommercialToWord", "Proposals")?id=@proposalId';
+            }, 1000);
+        }
+    }
+</script>
+
+

@@ -1,0 +1,163 @@
+<div class="stepper card shadow-sm sticky-top" style="top: 1rem;">
+    <div class="card-header py-3">
+        <h6 class="mb-0 text-uppercase">Teklif Adımları</h6>
+    </div>
+    <div class="list-group list-group-flush">
+        <a class="list-group-item d-flex align-items-start step status-1" href="@Url.Action("CorporateSummary","Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" >
+            <i class="far fa-circle me-2 text-muted icon"></i>
+            <div>
+                <div class="fw-semibold">Proje Özetini Oluştur</div>
+            </div>
+        </a>
+        <a class="list-group-item d-flex align-items-start step status-2" href="@Url.Action("CorporateInitiatorSponsor","Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" >
+            <i class="far fa-circle me-2 text-muted icon"></i>
+            <div>
+                <div class="fw-semibold">Proje Başlatıcısı/Sponsor</div>
+            </div>
+        </a>
+        <a class="list-group-item d-flex align-items-start step status-3" href="@Url.Action("CorporateCustomersDeliverables","Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" >
+            <i class="far fa-circle me-2 text-muted icon"></i>
+            <div>
+                <div class="fw-semibold">Müşteriler ve Nihai Teslimatlar</div>
+            </div>
+        </a>
+        <a class="list-group-item d-flex align-items-start step status-4" href="@Url.Action("CorporateProjectApproach","Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" >
+            <i class="far fa-circle me-2 text-muted icon"></i>
+            <div>
+                <div class="fw-semibold">Proje Yaklaşımı</div>
+            </div>
+        </a>
+        <a class="list-group-item d-flex align-items-start step status-5" href="@Url.Action("CorporateResourceRequirements","Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" >
+            <i class="far fa-circle me-2 text-muted icon"></i>
+            <div>
+                <div class="fw-semibold">Kaynak Gereksinimleri</div>
+            </div>
+        </a>
+        <a class="list-group-item d-flex align-items-start step status-6" href="@Url.Action("CorporateSuccessCriteria","Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" >
+            <i class="far fa-circle me-2 text-muted icon"></i>
+            <div>
+                <div class="fw-semibold">Başarı Kriterleri</div>
+            </div>
+        </a>
+        <a class="list-group-item d-flex align-items-start step status-7" href="@Url.Action("CorporateCriticalSuccessFactors","Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" >
+            <i class="far fa-circle me-2 text-muted icon"></i>
+            <div>
+                <div class="fw-semibold">Kritik Başarı Faktörleri</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<script>
+    (function(){
+        var currentStep = parseInt('@(ViewBag.CurrentStep ?? 1)');
+        var pid = '@(ViewBag.ProposalId ?? "")';
+        if(!pid){
+            var el = document.getElementById('ProposalId');
+            if(el && el.value){ pid = el.value; }
+        }
+        if(!pid){
+            var q = new URLSearchParams(location.search);
+            pid = q.get('id') || '';
+        }
+        // Önce tüm adımları temizle
+        var allSteps = document.querySelectorAll('.stepper .list-group-item');
+        allSteps.forEach(function(step){
+            step.classList.remove('completed', 'active');
+            var icon = step.querySelector('.icon');
+            if(icon){
+                icon.classList.remove('fa-check-circle','text-success');
+                icon.classList.add('fa-circle','text-muted');
+            }
+        });
+
+        if(!isNaN(currentStep)){
+            // Sadece aktif adımı işaretle
+            var activeStep = document.querySelector('.status-' + currentStep);
+            if(activeStep){
+                activeStep.classList.add('active');
+            }
+        }
+
+        // Local storage'dan daha önce tamamlanan adımları işaretle
+        try{
+            if(pid){
+                var saved = localStorage.getItem('corpSteps:'+pid);
+                if(saved){
+                    var arr = JSON.parse(saved);
+                    if(Array.isArray(arr)){
+                        arr.forEach(function(i){
+                            var el = document.querySelector('.status-'+i+' .icon');
+                            var row = document.querySelector('.status-'+i);
+                            if(el){ el.classList.remove('fa-circle','text-muted'); el.classList.add('fa-check-circle','text-success'); }
+                            if(row){ row.classList.add('completed'); }
+                        });
+                    }
+                }
+            }
+        }catch(e){}
+    })();
+
+    window.setCorporateStepDone = function(stepIndex){
+        var el = document.querySelector('.status-' + stepIndex + ' .icon');
+        if(!el) return;
+        el.classList.remove('fa-circle','text-muted');
+        el.classList.add('fa-check-circle','text-success');
+        var row = document.querySelector('.status-' + stepIndex);
+        if(row){ row.classList.add('completed'); }
+
+        try{
+            var pid = '@(ViewBag.ProposalId ?? Context.Request.Query["id"])';
+            if(pid){
+                var key = 'corpSteps:'+pid;
+                var arr = [];
+                var saved = localStorage.getItem(key);
+                if(saved){ arr = JSON.parse(saved) || []; }
+                if(arr.indexOf(stepIndex) === -1){ arr.push(stepIndex); }
+                localStorage.setItem(key, JSON.stringify(arr));
+            }
+        }catch(e){}
+    };
+
+    window.setCorporateStepActive = function(stepIndex){
+        // Tüm adımları normal duruma getir
+        var allSteps = document.querySelectorAll('.stepper .list-group-item');
+        allSteps.forEach(function(step){
+            step.classList.remove('active');
+            step.style.backgroundColor = '';
+            step.style.color = '';
+        });
+        
+        // Sadece aktif adımı işaretle
+        var activeStep = document.querySelector('.status-' + stepIndex);
+        if(activeStep){
+            activeStep.classList.add('active');
+        }
+        
+        // Local storage'dan daha önce tamamlanan adımları geri yükle
+        try{
+            var pid = '@(ViewBag.ProposalId ?? Context.Request.Query["id"])';
+            if(pid){
+                var key = 'corpSteps:'+pid;
+                var saved = localStorage.getItem(key);
+                if(saved){
+                    var completedSteps = JSON.parse(saved) || [];
+                    completedSteps.forEach(function(completedIndex){
+                        var el = document.querySelector('.status-' + completedIndex + ' .icon');
+                        if(el){
+                            el.classList.remove('fa-circle','text-muted');
+                            el.classList.add('fa-check-circle','text-success');
+                        }
+                        var row = document.querySelector('.status-' + completedIndex);
+                        if(row){ 
+                            row.classList.add('completed');
+                        }
+                    });
+                }
+            }
+        }catch(e){}
+    };
+</script>
+
+<style></style>
+

@@ -1,0 +1,179 @@
+@using SO.Application.Features.Queries.ProposalModule.Proposal.GetByIdProposal
+@model GetByIdProposalQueryResponse
+
+@{
+    ViewData["Title"] = "Ticari Teklif - Genel Tanım";
+    var proposal = Model.Result as SO.Application.DTOs.ProposalModule.Proposal.SingleProposal;
+    var proposalId = proposal.Id.ToString();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/commercial.css" />
+    <style>
+        .footer {
+            display: none !important;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            @{ ViewBag.ProposalId = proposalId; ViewBag.CurrentStep = 1; }
+            <partial name="CommercialStepsSidebar" />
+        </div>
+        <div class="col-12 col-lg-9">
+            <form asp-action="UpdateSummary" asp-route-id="@proposal.Id" method="post" id="generalForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@proposal.Id" />
+                <input type="hidden" name="CurrentStep" value="1" />
+                <input type="hidden" name="NextStep" value="2" />
+
+                <!-- Proje Bilgileri -->
+                <div class="card mb-4">
+                    <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                        <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-project-diagram me-2"></i>Proje Bilgileri</h6>
+                    </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- Firma Adı -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Firma Adı</label>
+                                        <input class="form-control" value="@proposal.CompanyName" readonly />
+                                    </div>
+                                    <!-- Proje Adı -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Proje Adı</label>
+                                        <input name="ProposalName" class="form-control" value="@proposal.ProposalName" />
+                                    </div>
+                                    <!-- Proje Sorumlusu (Hazırlayan) -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Proje Sorumlusu</label>
+                                        <input class="form-control" value="@proposal.PreparedBy" readonly />
+                                    </div>
+                                    <!-- Kullanıcı Adı -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Kullanıcı Adı</label>
+                                        <input class="form-control" value="@User?.Identity?.Name" readonly />
+                                    </div>
+                                    <!-- Proje Kapsamı -->
+                                    <div class="col-12">
+                                        <label class="form-label fw-bold">Proje Kapsamı <span class="text-danger">*</span></label>
+                                        <div class="position-relative">
+                                            <textarea name="ProjectDescription" id="projectDescription" class="form-control smart-textarea" rows="4" maxlength="1000" required placeholder="Proje kapsamını detaylı olarak açıklayın... (Maksimum 1000 karakter)">@proposal.ProjectDescription</textarea>
+                                            <small class="text-muted position-absolute char-counter" style="bottom: 5px; right: 10px; font-size: 0.75rem;">
+                                                <span class="char-count">@(proposal.ProjectDescription?.Length ?? 0)</span>/1000
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Müşteri Bilgileri -->
+                        <div class="card mb-4">
+                            <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                                <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-building me-2"></i>Müşteri Bilgileri</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <!-- Müşteri Adı -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Müşteri Adı</label>
+                                        <input id="customerName" name="CustomerName" class="form-control" value="@proposal.CustomerName" readonly />
+                                    </div>
+                                    <!-- İletişim No -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">İletişim Numarası</label>
+                                        <input id="customerPhone" name="CustomerPhone" class="form-control" value="@proposal.CustomerPhone" readonly />
+                                    </div>
+                                    <!-- Mail -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">E-posta Adresi</label>
+                                        <input id="customerEmail" name="CustomerEmail" class="form-control" value="@proposal.CustomerEmail" readonly />
+                                    </div>
+                                    <!-- Müşteri Adresi -->
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Müşteri Adresi</label>
+                                        <input id="customerAddress" name="CustomerAddress" class="form-control" value="@proposal.CustomerAddress" readonly />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Butonları -->
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="@Url.Action("Index", "Proposals")" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i> Geri
+                            </a>
+                            <button type="submit" class="btn btn-lg" style="background-color: #4a5568; color: white; border: none;">
+                                <i class="fas fa-save me-1"></i> Kaydet
+                            </button>
+                        </div>
+                    </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Activate step 1 on page load
+            if (typeof setCommercialStepActive === 'function') {
+                setCommercialStepActive(1);
+            }
+
+            // Character counter for textarea
+            $('#projectDescription').on('input', function() {
+                const length = $(this).val().length;
+                $('.char-count').text(length);
+            });
+
+            $('#generalForm').on('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = $(this).serialize();
+                const $submitBtn = $(this).find('button[type="submit"]');
+                const originalBtnText = $submitBtn.html();
+                
+                // Disable button and show loading state
+                $submitBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Kaydediliyor...');
+                
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: formData,
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            // Mark step as done
+                            if (typeof setCommercialStepDone === 'function') {
+                                setCommercialStepDone(1);
+                            }
+                            
+                            // Show success message
+                            if (typeof showSuccessMessage === 'function') {
+                                showSuccessMessage('Genel tanım bilgileri başarıyla kaydedildi!');
+                            } else {
+                                alert('Genel tanım bilgileri başarıyla kaydedildi!');
+                            }
+                            
+                            // Re-enable button
+                            $submitBtn.prop('disabled', false).html(originalBtnText);
+                        } else {
+                            alert('Hata: ' + (response.message || 'Bilinmeyen bir hata oluştu'));
+                            $submitBtn.prop('disabled', false).html(originalBtnText);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error saving general definition:', error);
+                        alert('Kaydetme sırasında bir hata oluştu!');
+                        $submitBtn.prop('disabled', false).html(originalBtnText);
+                    }
+                });
+            });
+        });
+    </script>
+}

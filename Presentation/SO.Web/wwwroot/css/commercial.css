@@ -1,0 +1,251 @@
+/* Ticari Teklif Stilleri */
+
+/* Ana container */
+.commercial-scope {
+    background-color: #f8f9fa;
+    min-height: 100vh;
+}
+
+    /* Kartlar */
+    .commercial-scope .compact-card {
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+
+        .commercial-scope .compact-card:hover {
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+    .commercial-scope .card-header {
+        background: #1a202c !important;
+        color: white;
+        border-radius: 12px 12px 0 0 !important;
+        border: none;
+        padding: 0.30rem 1rem !important;
+    }
+
+    /* Daha ince bölüm başlıkları */
+    .section-header-slim {
+        padding-top: 0.6rem !important;
+        padding-bottom: 0.6rem !important;
+        min-height: 3rem;
+    }
+
+        .section-header-slim .btn {
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+        }
+    }
+
+        .commercial-scope .card-header h3,
+        .commercial-scope .card-header h6 {
+            font-weight: 600;
+            margin: 0;
+            color: white !important;
+        }
+
+    /* Stepper (Sidebar) Stilleri */
+    .commercial-scope .stepper {
+        border: 2px solid #1a202c !important;
+        border-radius: 12px !important;
+        overflow: hidden !important;
+    }
+
+        .commercial-scope .stepper .card-header {
+            background: #1a202c !important;
+            border-bottom: 2px solid #1a202c !important;
+            padding: 0.75rem 1rem !important;
+            min-height: 3rem !important;
+        }
+
+    /* Liste Elemanları */
+    .commercial-scope .list-group-item {
+        border: none !important;
+        border-bottom: 1px solid #e5e7eb !important;
+        padding: 1rem 1.2rem;
+        transition: all 0.2s ease;
+        border-left: 3px solid transparent !important;
+    }
+
+        .commercial-scope .list-group-item:last-child {
+            border-bottom: none !important;
+        }
+
+        .commercial-scope .list-group-item:hover,
+        .accordion-trigger:hover {
+            background-color: #f8f9fa;
+        }
+
+        /* Aktif Adım Stili */
+        .commercial-scope .list-group-item.active {
+            background-color: #eef2ff !important;
+            color: #1e40af !important;
+            border-left-color: #2196f3 !important;
+        }
+
+        .commercial-scope .list-group-item.completed {
+            background-color: #e8f5e8;
+            border-left-color: #4caf50 !important;
+        }
+
+/* === ACCORDION (ALT MENÜ) STİLLERİ === */
+
+.technical-submenu,
+.workplan-submenu {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease-out, opacity 0.3s ease;
+    background-color: #f8f9fa;
+    opacity: 0;
+    width: 100%; /* Tam genişlik */
+    display: block; /* Flex yerine Block kullanıyoruz ki alt alta olsun */
+}
+
+/* JS ile .active-accordion eklendiğinde açılır */
+.technical-section-parent.active-accordion .technical-submenu,
+.workplan-section-parent.active-accordion .workplan-submenu {
+    max-height: 1000px; /* Yeterince büyük bir değer */
+    opacity: 1;
+    border-top: 1px solid #e9ecef;
+    padding-bottom: 0.5rem;
+}
+
+/* Ok İkonu Dönüşü */
+.chevron-icon {
+    transition: transform 0.3s ease;
+}
+
+.technical-section-parent.active-accordion .chevron-icon,
+.workplan-section-parent.active-accordion .chevron-icon {
+    transform: rotate(90deg); /* Açıldığında aşağı bakar */
+}
+
+/* Alt Linkler (Hiyerarşi için) */
+.submenu-link {
+    display: block !important; /* YAN YANA OLMAYACAK, ALT ALTA OLACAK */
+    padding: 0.6rem 1rem 0.6rem 3.5rem !important; /* Soldan girinti */
+    text-decoration: none;
+    color: #6c757d;
+    font-size: 0.9rem;
+    border-left: 2px solid transparent;
+    transition: all 0.2s;
+    width: 100%;
+}
+
+    .submenu-link:hover {
+        color: #1a202c;
+        background-color: #e9ecef;
+        border-left-color: #1a202c;
+        text-decoration: none;
+    }
+
+/* Diğer Genel Stiller */
+.commercial-scope .btn-primary {
+    background: #1a202c !important;
+    border: none;
+}
+
+    .commercial-scope .btn-primary:hover {
+        background: #2d3748 !important;
+    }
+
+.commercial-scope .form-control:focus,
+.commercial-scope .form-select:focus {
+    border-color: #495057;
+    box-shadow: 0 0 0 0.2rem rgba(73, 80, 87, 0.25);
+}
+
+/* Katlanabilir tablo satırları */
+.collapsible-row .field-summary {
+    display: none;
+    font-size: 0.8rem;
+    color: #475569;
+    background-color: #f8fafc;
+    border-radius: 0.35rem;
+    padding: 0.35rem 0.55rem;
+    min-height: 38px;
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.collapsible-row .field-input {
+    transition: opacity 0.2s ease;
+}
+
+.collapsible-row.collapsed .field-input,
+.collapsible-row.collapsed .field-summary {
+    display: none;
+}
+
+.collapsible-row.collapsed td:not(.row-actions) {
+    padding: 0 !important;
+    border: none !important;
+    height: 0;
+}
+
+.collapsible-row.collapsed td:first-child::after {
+    content: '';
+    display: block;
+    height: 2px;
+    width: 100%;
+    background: rgba(15, 23, 42, 0.15);
+    border-radius: 999px;
+    margin: 0.35rem 0;
+}
+
+.collapsible-row .row-actions {
+    width: 80px;
+}
+
+.collapsible-row.collapsed .row-actions {
+    padding: 0.15rem 0.3rem !important;
+    width: 52px;
+}
+
+.toggle-row-btn {
+    border-color: #d1d5db;
+    color: #1f2937;
+    background-color: #fff;
+    width: 36px;
+    height: 28px;
+    padding: 0;
+    border-radius: 999px;
+}
+
+.toggle-row-btn i {
+    font-size: 0.85rem;
+}
+
+.collapsible-row.collapsed .toggle-row-btn {
+    width: 30px;
+    height: 22px;
+    border-color: #cbd5f5;
+}
+
+.collapsible-row.collapsed .toggle-row-btn i {
+    font-size: 0.75rem;
+}
+
+.row-delete-btn {
+    width: 42px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+}
+
+.row-delete-btn i {
+    font-size: 0.9rem;
+}
+
+.toggle-row-btn:hover {
+    background-color: #e5e7eb;
+    border-color: #9ca3af;
+    color: #111827;
+}

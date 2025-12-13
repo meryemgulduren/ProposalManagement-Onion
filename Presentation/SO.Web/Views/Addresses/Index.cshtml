@@ -1,0 +1,681 @@
+﻿@using SO.Application.DTOs.AccountModule.Address
+@model SO.Application.Features.Queries.AccountModule.Address.GetAllAddress.GetAllAddressQueryResponse
+
+@{
+    ViewData["Title"] = "Adres Yönetimi";
+}
+
+@section Styles {
+    <style>
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+        }
+        
+        .bg-gradient-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+        }
+        
+        .bg-gradient-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        }
+        
+        .form-control, .form-select {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+            border-radius: 0.375rem;
+            border: 1px solid #ced4da;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.1rem rgba(0, 123, 255, 0.15);
+        }
+        
+        .modal-lg {
+            max-width: 800px;
+        }
+        
+        .form-text {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            border-radius: 0.375rem;
+        }
+        
+        .shadow-sm {
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+        }
+        
+        .border-0 {
+            border: 0 !important;
+        }
+        
+        .modal-header {
+            border-bottom: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+        }
+        
+        .modal-body {
+            padding: 1.5rem;
+        }
+        
+        .modal-footer {
+            border-top: 1px solid #dee2e6;
+            padding: 1rem 1.5rem;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @@keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Compact Filter Design in Card Header */
+        .card-header {
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .card-header .input-group-sm .form-control {
+            font-size: 0.875rem;
+            padding: 0.35rem 0.5rem;
+            border-left: none;
+        }
+        
+        .card-header .input-group-sm .form-select,
+        .card-header .input-group-sm .btn {
+            font-size: 0.875rem;
+            padding: 0.35rem 0.65rem;
+        }
+        
+        .card-header .input-group-text {
+            padding: 0.35rem 0.5rem;
+            background: white;
+            border-right: none;
+        }
+        
+        .card-header .form-control:focus,
+        .card-header .form-select:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+        }
+        
+        @@media (max-width: 768px) {
+            .card-header .d-flex.flex-wrap {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+            
+            .card-header .d-flex.flex-wrap > div,
+            .card-header select,
+            .card-header .input-group {
+                width: 100% !important;
+                min-width: 100% !important;
+            }
+        }
+
+        .new-address-btn {
+            background: #1e293b;
+            border: none;
+            color: #fff;
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9375rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .new-address-btn:hover,
+        .new-address-btn:focus {
+            background: #334155;
+            color: #fff;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+
+        /* Adres Adı, Müşteri, Adres Tipi, Adres Satırı 1, Şehir ve Ülke sütunlarındaki ikonları gizle */
+        #addressesTable tbody td:nth-child(1) i.fa-map-marker-alt,
+        #addressesTable tbody td:nth-child(2) i.fa-building,
+        #addressesTable tbody td:nth-child(3) i.fa-tag,
+        #addressesTable tbody td:nth-child(4) i.fa-map,
+        #addressesTable tbody td:nth-child(5) i.fa-city,
+        #addressesTable tbody td:nth-child(6) i.fa-flag {
+            display: none !important;
+        }
+        /* İkon kaldırıldıktan sonra gereksiz div'leri düzelt */
+        #addressesTable tbody td:nth-child(1) .d-flex,
+        #addressesTable tbody td:nth-child(2) .d-flex,
+        #addressesTable tbody td:nth-child(3) .d-flex,
+        #addressesTable tbody td:nth-child(4) .d-flex,
+        #addressesTable tbody td:nth-child(5) .d-flex,
+        #addressesTable tbody td:nth-child(6) .d-flex {
+            display: block !important;
+        }
+
+        /* İşlemler sütununu ortala */
+        #addressesTable thead th:nth-child(8) {
+            text-align: center !important;
+        }
+        #addressesTable tbody td:nth-child(8) {
+            text-align: center !important;
+        }
+        /* Action buttons container'ı ortala */
+        #addressesTable tbody td:nth-child(8) .action-buttons {
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            gap: 0.3rem !important;
+            margin: 0 auto !important;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="page-header fade-in" style="padding: 1.5rem 2rem; margin-bottom: 1.5rem;">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="h3 fw-bold mb-1">Adres Yönetimi</h2>
+                <p class="text-muted mb-0" style="font-size: 0.9rem;">
+                    Müşteri adreslerini, konumları ve iletişim bilgilerini yönetin
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <button class="btn btn-primary new-address-btn" data-bs-toggle="modal" data-bs-target="#createAddressModal">
+                    Yeni Adres Ekle
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Container -->
+    <div id="alertContainer"></div>
+
+    <!-- Addresses Table -->
+    <div class="card">
+        <div class="card-header" style="padding: 0.75rem 1.25rem;">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h3 class="card-title mb-0 me-3" style="font-size: 1.1rem; font-weight: 600;">Adres Listesi</h3>
+                <div class="d-flex flex-wrap gap-2 align-items-center flex-grow-1">
+                    <div style="width: 220px; flex-shrink: 0;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0" style="padding: 0.35rem 0.5rem;"><i class="fas fa-search text-muted" style="font-size: 0.75rem;"></i></span>
+                            <input type="text" class="form-control border-start-0" id="searchInput" placeholder="Ara..." style="font-size: 0.875rem;">
+                        </div>
+                    </div>
+                    <select class="form-select form-select-sm" id="clientFilter" style="width: 165px; flex-shrink: 0;">
+                        <option value="">Tüm Müşteriler</option>
+                        @if (ViewBag.Accounts != null)
+                        {
+                            foreach (var account in ViewBag.Accounts)
+                            {
+                                <option value="@account.Id">@account.CompanyName</option>
+                            }
+                        }
+                    </select>
+                    <select class="form-select form-select-sm" id="statusFilter" style="width: 165px; flex-shrink: 0;">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="true">Aktif</option>
+                        <option value="false">Pasif</option>
+                    </select>
+                    <button class="btn btn-outline-secondary btn-sm" id="clearFilters" style="white-space: nowrap; padding: 0.35rem 0.65rem;">
+                        <i class="fas fa-times" style="font-size: 0.75rem;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="addressesTable" class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Adres Adı</th>
+                            <th>Müşteri</th>
+                            <th>Adres Tipi</th>
+                            <th>Adres Satırı 1</th>
+                            <th>Şehir</th>
+                            <th>Ülke</th>
+                            <th>Durum</th>
+                            <th class="text-center">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data will be loaded via AJAX -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <small class="text-muted">
+                        <span id="showingCount">0</span> / <span id="totalCount">0</span> adres gösteriliyor
+                    </small>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-primary" id="prevPage">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" id="nextPage">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state" style="display: none;">
+        <i class="fas fa-map-marker-alt"></i>
+        <h3>Adres Bulunamadı</h3>
+        <p>İlk adresinizi ekleyerek başlayın</p>
+        <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#createAddressModal">
+            <i class="fas fa-plus me-2"></i>İlk Adresi Ekle
+        </button>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Yükleniyor...</span>
+        </div>
+    </div>
+</div>
+
+<!-- Create Address Modal -->
+<div class="modal fade" id="createAddressModal" tabindex="-1" aria-labelledby="createAddressModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="createAddressModalLabel">
+                    Yeni Adres Ekle
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="createAddressForm">
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="AccountId" class="form-label fw-bold text-dark">Müşteri <span class="text-danger">*</span></label>
+                                <select class="form-select" id="AccountId" name="AccountId" required>
+                                    <option value="">Müşteri Seçiniz</option>
+                                    @if (ViewBag.Accounts != null)
+                                    {
+                                        foreach (var account in ViewBag.Accounts)
+                                        {
+                                            <option value="@account.Id">@account.CompanyName</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="AddressName" class="form-label fw-bold text-dark">Adres Adı</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="AddressName" name="AddressName" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="AddressName"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="AddressType" class="form-label fw-bold text-dark">Adres Tipi</label>
+                                <select class="form-select" id="AddressType" name="AddressType">
+                                    <option value="">Tip Seçiniz</option>
+                                    <option value="Billing">Fatura Adresi</option>
+                                    <option value="Shipping">Teslimat Adresi</option>
+                                    <option value="Office">Ofis</option>
+                                    <option value="Warehouse">Depo</option>
+                                    <option value="Other">Diğer</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="Phone" class="form-label fw-bold text-dark">Telefon</label>
+                                <div class="input-group">
+                                    <span class="input-group-text prefix-code">+90</span>
+                                    <div class="floating-input flex-grow-1">
+                                        <input type="tel" class="form-input" id="Phone" name="Phone" placeholder=" ">
+                                        <label class="floating-label visually-hidden" for="Phone"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="Fax" class="form-label fw-bold text-dark">Faks</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="Fax" name="Fax" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="Fax"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="AddressLine1" class="form-label fw-bold text-dark">Adres Satırı 1 <span class="text-danger">*</span></label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="AddressLine1" name="AddressLine1" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="AddressLine1"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="AddressLine2" class="form-label fw-bold text-dark">Adres Satırı 2</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="AddressLine2" name="AddressLine2" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="AddressLine2"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="City" class="form-label fw-bold text-dark">Şehir <span class="text-danger">*</span></label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="City" name="City" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="City"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="State" class="form-label fw-bold text-dark">İl/İlçe</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="State" name="State" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="State"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="Country" class="form-label fw-bold text-dark">Ülke <span class="text-danger">*</span></label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="Country" name="Country" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="Country"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="d-flex align-items-center gap-4 flex-wrap form-check-row">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="isDefault" name="isDefault">
+                                    <label class="form-check-label fw-semibold" for="isDefault">Varsayılan Adres</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="Active" name="Active" checked>
+                                    <label class="form-check-label fw-semibold" for="Active">Aktif Adres</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>İptal
+                    </button>
+                    <button type="submit" class="auth-button">Adres Oluştur</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Address Modal -->
+<div class="modal fade" id="editAddressModal" tabindex="-1" aria-labelledby="editAddressModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="editAddressModalLabel">Adres Düzenle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <form id="editAddressForm">
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="EditId" name="Id">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditAccountId" class="form-label fw-bold">Müşteri *</label>
+                                <select class="form-select" id="EditAccountId" name="AccountId" required>
+                                    <option value="">Select Client</option>
+                                    @if (ViewBag.Accounts != null)
+                                    {
+                                        foreach (var account in ViewBag.Accounts)
+                                        {
+                                            <option value="@account.Id">@account.CompanyName</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditAddressName" class="form-label fw-bold">Adres Adı</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditAddressName" name="AddressName" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="EditAddressName"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditAddressType" class="form-label fw-bold">Adres Tipi</label>
+                                <select class="form-select" id="EditAddressType" name="AddressType">
+                                    <option value="">Select Type</option>
+                                    <option value="Billing">Billing</option>
+                                    <option value="Shipping">Shipping</option>
+                                    <option value="Office">Office</option>
+                                    <option value="Warehouse">Warehouse</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditPhone" class="form-label fw-bold">Telefon</label>
+                                <div class="input-group">
+                                    <span class="input-group-text prefix-code">+90</span>
+                                    <div class="floating-input flex-grow-1">
+                                        <input type="tel" class="form-input" id="EditPhone" name="Phone" placeholder=" ">
+                                        <label class="floating-label visually-hidden" for="EditPhone"></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="EditFax" class="form-label fw-bold">Faks</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditFax" name="Fax" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="EditFax"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="EditAddressLine1" class="form-label fw-bold">Adres Satırı 1 *</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditAddressLine1" name="AddressLine1" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="EditAddressLine1"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="EditAddressLine2" class="form-label fw-bold">Adres Satırı 2</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditAddressLine2" name="AddressLine2" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="EditAddressLine2"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="EditCity" class="form-label fw-bold">Şehir *</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditCity" name="City" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="EditCity"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="EditState" class="form-label fw-bold">İl/İlçe</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditState" name="State" placeholder=" ">
+                                    <label class="floating-label visually-hidden" for="EditState"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="EditCountry" class="form-label fw-bold">Ülke *</label>
+                                <div class="floating-input">
+                                    <input type="text" class="form-input" id="EditCountry" name="Country" placeholder=" " required>
+                                    <label class="floating-label visually-hidden" for="EditCountry"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="d-flex align-items-center gap-4 flex-wrap form-check-row">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="EditIsDefault" name="isDefault">
+                                    <label class="form-check-label fw-bold" for="EditIsDefault">Default Address</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="EditActive" name="Active">
+                                    <label class="form-check-label fw-bold" for="EditActive">Active Address</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="auth-button">Adresi Güncelle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Address Details Modal -->
+<div class="modal fade" id="addressDetailsModal" tabindex="-1" aria-labelledby="addressDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="addressDetailsModalLabel">Adres Detayları</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4 fw-semibold text-muted">Adres Adı:</dt>
+                            <dd class="col-sm-8" id="DetailsAddressName"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Müşteri:</dt>
+                            <dd class="col-sm-8" id="DetailsClientName"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Adres Tipi:</dt>
+                            <dd class="col-sm-8" id="DetailsAddressType"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Adres Satırı 1:</dt>
+                            <dd class="col-sm-8" id="DetailsAddressLine1"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Adres Satırı 2:</dt>
+                            <dd class="col-sm-8" id="DetailsAddressLine2"></dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4 fw-semibold text-muted">Şehir:</dt>
+                            <dd class="col-sm-8" id="DetailsCity"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">İl/İlçe:</dt>
+                            <dd class="col-sm-8" id="DetailsState"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Ülke:</dt>
+                            <dd class="col-sm-8" id="DetailsCountry"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Telefon:</dt>
+                            <dd class="col-sm-8" id="DetailsPhone"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Faks:</dt>
+                            <dd class="col-sm-8" id="DetailsFax"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Varsayılan:</dt>
+                            <dd class="col-sm-8" id="DetailsIsDefault"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Durum:</dt>
+                            <dd class="col-sm-8" id="DetailsActive"></dd>
+                            
+                            <dt class="col-sm-4 fw-semibold text-muted">Oluşturma Tarihi:</dt>
+                            <dd class="col-sm-8" id="DetailsCreatedDate"></dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kapat</button>
+                <button type="button" class="auth-button" id="editFromDetails">Adresi Düzenle</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content shadow-sm border-0">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-semibold text-dark" id="deleteConfirmModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2 text-danger"></i>
+                    Silme Onayı
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center">
+                    <i class="fas fa-exclamation-circle text-danger mb-3" style="font-size: 2rem;"></i>
+                    <h6 class="fw-semibold text-dark">Bu adresi silmek istediğinizden emin misiniz?</h6>
+                    <p class="text-muted mb-0">
+                        Bu işlem geri alınamaz ve adres kalıcı olarak silinecektir.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>İptal
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">
+                    <i class="fas fa-trash me-2"></i>Adresi Sil
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/addresses.js"></script>
+}

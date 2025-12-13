@@ -1,0 +1,238 @@
+@using SO.Application.Features.Queries.ProposalModule.Proposal.GetByIdProposal
+@model GetByIdProposalQueryResponse
+
+@{
+    ViewData["Title"] = "Ticari Teklif - Riskler";
+    var proposal = Model.Result as SO.Application.DTOs.ProposalModule.Proposal.SingleProposal;
+    var proposalId = proposal.Id.ToString();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/commercial.css" />
+    <style>
+        .footer {
+            display: none !important;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            @{ ViewBag.ProposalId = proposalId; ViewBag.CurrentStep = 3; }
+            <partial name="CommercialStepsSidebar" />
+        </div>
+        <div class="col-12 col-lg-9">
+            <!-- Riskler Tablosu -->
+            <div class="card mb-4">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-exclamation-triangle me-2"></i>Risk Faktörleri</h6>
+                </div>
+                <div class="card-body">
+                    <form id="risksForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ProposalId" value="@proposal.Id" />
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="risksTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="30">#</th>
+                                        <th width="200">Risk Faktörü</th>
+                                        <th>Açıklama</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="risksBody">
+                                    <!-- Dinamik olarak eklenecek -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Not:</strong> Risk başlıkları sistem tarafından önceden tanımlanmıştır. Sadece açıklama alanlarını doldurunuz.
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between align-items-center mt-4 p-3 bg-white rounded shadow-sm">
+                            <div class="text-muted">
+                                <small><i class="fas fa-info-circle me-1"></i>Risk bilgileriniz kaydedilecektir.</small>
+                            </div>
+        <button type="submit" class="btn btn-lg px-4" style="background-color: #4a5568; color: white; border: none;">
+            <i class="fas fa-save me-2"></i>Kaydet
+        </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Predefined risk factors
+        const riskFactors = [
+            "Planlama",
+            "Projelendirme",
+            "Yazılım",
+            "Kurulum",
+            "İmalat",
+            "Mekanik",
+            "Test&Devreye Alma",
+            "Eğitim",
+            "Teknik Destek"
+        ];
+
+        // Initialize risk table with empty rows
+        initializeRiskTable();
+        
+        // Load existing risks (will overwrite empty rows if data exists)
+        loadExistingRisks();
+
+        // Form submission
+        document.getElementById('risksForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const risks = [];
+            document.querySelectorAll('#risksBody tr').forEach((row, index) => {
+                const riskFactor = row.querySelector('td:nth-child(2)').textContent.trim();
+                const description = row.querySelector('textarea').value.trim();
+                
+                if (description) {
+                    risks.push({
+                        RiskFactor: riskFactor,
+                        Description: description
+                    });
+                }
+            });
+            
+            const requestData = {
+                ProposalId: '@proposal.Id',
+                Risks: JSON.stringify(risks)
+            };
+            
+            fetch('@Url.Action("UpdateRisks", "Proposals")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify(requestData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showSuccessMessage(data.message);
+                    
+                    if (window.setCommercialStepDone) {
+                        window.setCommercialStepDone(3);
+                    }
+                    
+                    // Sayfa kendi sayfasında kalır, yönlendirme yok
+                } else {
+                    showErrorMessage(data.message || 'Bir hata oluştu');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showErrorMessage('Bir hata oluştu');
+            });
+        });
+    });
+
+    function initializeRiskTable() {
+        const tbody = document.getElementById('risksBody');
+        const riskFactors = [
+            "Planlama",
+            "Projelendirme",
+            "Yazılım",
+            "Kurulum",
+            "İmalat",
+            "Mekanik",
+            "Test&Devreye Alma",
+            "Eğitim",
+            "Teknik Destek"
+        ];
+
+        riskFactors.forEach((risk, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="text-center fw-bold">${index + 1}</td>
+                <td class="fw-semibold">${risk}</td>
+                <td>
+                    <textarea class="form-control" rows="2" placeholder="Risk açıklamasını buraya yazın..." maxlength="500"></textarea>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    async function loadExistingRisks() {
+        try {
+            const response = await fetch('@Url.Action("GetProposalRisks", "Proposals")?proposalId=@proposalId', {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            
+            if (response.ok) {
+                const risks = await response.json();
+                if (risks && risks.length > 0) {
+                    // Fill existing textareas with saved risk descriptions
+                    const tbody = document.getElementById('risksBody');
+                    const rows = tbody.querySelectorAll('tr');
+                    
+                    rows.forEach(row => {
+                        const riskFactorCell = row.querySelector('td:nth-child(2)');
+                        if (riskFactorCell) {
+                            const riskFactor = riskFactorCell.textContent.trim();
+                            const matchingRisk = risks.find(r => r.title === riskFactor);
+                            
+                            if (matchingRisk && matchingRisk.description) {
+                                const textarea = row.querySelector('textarea');
+                                if (textarea) {
+                                    textarea.value = matchingRisk.description;
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Error loading existing risks:', error);
+        }
+    }
+
+    function showSuccessMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-success alert-dismissible fade show';
+        alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            <i class="fas fa-check-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+
+    function showErrorMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+        alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            <i class="fas fa-exclamation-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+    
+</script>

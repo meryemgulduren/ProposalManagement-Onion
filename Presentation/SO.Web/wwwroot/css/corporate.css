@@ -1,0 +1,59 @@
+:root{
+  --so-border:#e5e7eb; --so-muted:#6b7280; --so-accent:#111827; --so-brand:#0b1324; --so-success:#16a34a; --so-soft:#f8fafc; --so-soft2:#eef2f7; --so-primary:#4f46e5;
+}
+
+/* Genel düzen ve nefes alan boşluklar */
+.main-content{padding-top:1rem; padding-bottom:2rem}
+.container-fluid>.row.g-4{row-gap:1.25rem}
+
+/* Sidebar - profesyonel görünüm */
+.stepper{border:1px solid var(--so-border); border-radius:16px; overflow:hidden; background:#fff; box-shadow:0 6px 18px rgba(17,24,39,.06)}
+.stepper .card-header{background:#1a202c; color:#fff; border-bottom:1px solid var(--so-border)}
+.stepper .card-header h6{color:#fff !important}
+.stepper .list-group-item{padding:.9rem 1rem; border:0; border-bottom:1px solid var(--so-border); display:flex; align-items:center; gap:.5rem}
+.stepper .list-group-item:last-child{border-bottom:0}
+.stepper .step .icon{width:18px; flex:0 0 18px}
+.stepper .step .fw-semibold{font-weight:600;color:var(--so-accent)}
+.stepper .step small{color:var(--so-muted)}
+.stepper .step a{text-decoration:none; display:flex; width:100%; align-items:center; gap:.5rem}
+.stepper .step{cursor:pointer; position:relative}
+.stepper .step.active{background:#eef2ff; border-left:3px solid var(--so-primary)}
+.stepper .step.completed{background:#f0fdf4}
+.stepper .step.completed .fw-semibold{color:var(--so-success)}
+
+/* Kartlar - daha belirgin ve kurumsal */
+.compact-card{border:1px solid var(--so-border); border-radius:16px; background:#fff; box-shadow:0 8px 24px rgba(17,24,39,.06)}
+.compact-card .card-header{background:linear-gradient(180deg,var(--so-soft),#ffffff); border-bottom:1px solid var(--so-border)}
+.compact-card .card-header{background:#1a202c; color:#fff}
+.compact-card .card-header .card-title{color:#fff}
+.compact-card .card-title{font-weight:700; color:var(--so-brand); letter-spacing:.2px}
+.compact-card .card-body{padding:1.5rem}
+
+/* Tablo başlıkları ve satır davranışı */
+.table{border-color:var(--so-border)}
+.table thead th{background:var(--so-soft2); font-weight:600; color:var(--so-accent); border-color:var(--so-border)}
+.table tbody tr:hover{background:#fafafa}
+.table td, .table th{vertical-align:middle}
+
+/* Form alanları */
+.form-control{border:1.5px solid var(--so-border); border-radius:12px}
+.form-control::placeholder{color:#94a3b8}
+.form-control:focus{box-shadow:0 0 0 .2rem rgba(79,70,229,.12); border-color:var(--so-primary)}
+textarea.form-control{min-height:140px}
+
+/* Butonlar (sadece kurumsal teklif sayfaları) */
+.corporate-scope .btn{border-radius:10px; font-weight:600}
+.corporate-scope .btn-primary{background:#9ca3af; border-color:#9ca3af; color:#fff}
+.corporate-scope .btn-primary:hover{background:#6b7280; border-color:#6b7280}
+.corporate-scope .btn-outline-danger{border-color:#dc2626; color:#dc2626; background:transparent}
+.corporate-scope .btn-outline-danger:hover{background:#dc2626; border-color:#dc2626; color:#fff}
+.corporate-scope .btn-sm{background:#9ca3af; border-color:#9ca3af; color:#fff}
+.corporate-scope .btn-sm:hover{background:#6b7280; border-color:#6b7280}
+/* Artı butonlarını bir tık daha koyu yap */
+.corporate-scope #addRes,
+.corporate-scope #addRow,
+.corporate-scope #addTimeframe{background:#8b95a1; border-color:#8b95a1}
+.corporate-scope #addRes:hover,
+.corporate-scope #addRow:hover,
+.corporate-scope #addTimeframe:hover{background:#737c88; border-color:#737c88}
+

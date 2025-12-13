@@ -1,0 +1,1366 @@
+@using System.Globalization
+@using System.Linq
+@using SO.Application.DTOs.ProposalModule.Proposal
+@model SO.Application.DTOs.ProposalModule.Proposal.SingleProposal
+
+@{
+    ViewData["Title"] = "Teklif Önizleme";
+    var culture = new CultureInfo("tr-TR");
+    var proposalId = Model?.Id ?? Guid.Empty;
+    var proposalCode = string.IsNullOrWhiteSpace(Model?.ProposalCode) ? "Belirtilmemiş" : $"#{Model.ProposalCode}";
+    var proposalDate = Model?.ProposalDate.ToString("dd MMMM yyyy", culture) ?? "-";
+    var validUntil = Model?.ValidUntilDate?.ToString("dd MMMM yyyy", culture) ?? "-";
+    var companyName = string.IsNullOrWhiteSpace(Model?.CompanyName) ? "Firma Adı Belirtilmemiş" : Model.CompanyName;
+    var proposalName = string.IsNullOrWhiteSpace(Model?.ProposalName) ? "Proje Adı Belirtilmemiş" : Model.ProposalName;
+    var customerName = string.IsNullOrWhiteSpace(Model?.CustomerName) ? companyName : Model.CustomerName;
+    var customerAddress = string.IsNullOrWhiteSpace(Model?.CustomerAddress) ? "Adres bilgisi belirtilmemiştir." : Model.CustomerAddress;
+    var summary = string.IsNullOrWhiteSpace(Model?.GeneralNote) ? "Bu teklif, projeye yönelik genel beklentileri ve kapsamı özetler." : Model.GeneralNote;
+    var scope = string.IsNullOrWhiteSpace(Model?.ProjectDescription) ? "Proje kapsamı daha sonra belirlenecektir." : Model.ProjectDescription;
+    var paymentTerm = string.IsNullOrWhiteSpace(Model?.PaymentTerm) ? "Belirlenecek" : Model.PaymentTerm;
+    var paymentMethod = string.IsNullOrWhiteSpace(Model?.PaymentMethod) ? "Belirlenecek" : Model.PaymentMethod;
+    var targetPrice = string.IsNullOrWhiteSpace(Model?.TargetPrice) ? "-" : Model.TargetPrice;
+    var commercialNote = string.IsNullOrWhiteSpace(Model?.CommercialNote) ? "Ek ticari not bulunmamaktadır." : Model.CommercialNote;
+    var formattedTotal = Model != null ? string.Format(culture, "{0:N2} {1}", Model.TotalAmount, Model.Currency ?? "₺") : "-";
+    var toolbarDisabled = proposalId == Guid.Empty ? "disabled" : string.Empty;
+    var vatRate = 0.20m;
+    var competitorList = (Model?.Competitors ?? Enumerable.Empty<ListCommercialCompetitor>()).ToList();
+    var partnerList = (Model?.Partners ?? Enumerable.Empty<ListCommercialPartner>()).ToList();
+    var riskList = (Model?.Risks ?? Enumerable.Empty<ProposalRiskItem>()).ToList();
+    var technicalSectionsList = (Model?.TechnicalSections ?? Enumerable.Empty<TechnicalSectionItem>()).ToList();
+    var workPlanList = (Model?.WorkPlans ?? Enumerable.Empty<WorkBreakdownItem>()).ToList();
+    var expensesList = (Model?.Expenses ?? Enumerable.Empty<ExpenseItem>()).ToList();
+    var resourceExpenses = expensesList.Where(e => e.Source == "Genel Gider").ToList();
+    var subcontractorExpenses = expensesList.Where(e => e.Source == "Alt Yüklenici").ToList();
+    
+    // TotalPrice null ise Quantity * UnitPrice ile hesapla
+    foreach (var expense in subcontractorExpenses)
+    {
+        if (!expense.TotalPrice.HasValue && expense.Quantity.HasValue && expense.UnitPrice.HasValue)
+        {
+            expense.TotalPrice = expense.Quantity.Value * expense.UnitPrice.Value;
+        }
+    }
+    
+    var resourceExpensesTotal = resourceExpenses.Sum(e => e.TotalPrice ?? 0m);
+    var subcontractorExpensesTotal = subcontractorExpenses.Sum(e => 
+    {
+        if (e.TotalPrice.HasValue)
+            return e.TotalPrice.Value;
+        if (e.Quantity.HasValue && e.UnitPrice.HasValue)
+            return e.Quantity.Value * e.UnitPrice.Value;
+        return 0m;
+    });
+    var expensesTotal = expensesList.Sum(e => 
+    {
+        if (e.TotalPrice.HasValue)
+            return e.TotalPrice.Value;
+        if (e.Quantity.HasValue && e.UnitPrice.HasValue)
+            return e.Quantity.Value * e.UnitPrice.Value;
+        return 0m;
+    });
+    
+    // Taşeron Giderleri kategorileri
+    var subcontractorCategories = new Dictionary<string, string>
+    {
+        { "SGK", "SGK" },
+        { "SEYAHAT/ULAŞIM", "Seyahat/Ulaşım" },
+        { "KONAKLAMA/YEMEK", "Konaklama/Yemek" },
+        { "İSG GİDERLERİ", "İSG Giderleri" },
+        { "İŞ EKİPMANLARI", "İş Ekipmanları" },
+        { "DİĞER GİDERLER", "Diğer Giderler" },
+        { "GENEL GİDERLER", "Genel Giderler" }
+    };
+    var subcontractorCategoryOrder = new[] { "SGK", "SEYAHAT/ULAŞIM", "KONAKLAMA/YEMEK", "İSG GİDERLERİ", "İŞ EKİPMANLARI", "DİĞER GİDERLER", "GENEL GİDERLER" };
+    var groupedSubcontractorExpenses = subcontractorExpenses
+        .Where(e => !string.IsNullOrWhiteSpace(e.Category))
+        .GroupBy(e => e.Category)
+        .OrderBy(g => 
+        {
+            var index = Array.IndexOf(subcontractorCategoryOrder, g.Key);
+            return index >= 0 ? index : int.MaxValue;
+        })
+        .ToList();
+    
+    // Kategorilere göre gruplandır
+    var expenseCategories = new Dictionary<string, string>
+    {
+        { "NAKLİYE", "Nakliye" },
+        { "SEYAHAT/ULAŞIM", "Seyahat/Ulaşım" },
+        { "KONAKLAMA/YEMEK", "Konaklama/Yemek" },
+        { "PAKETLEME", "Paketleme" },
+        { "İŞ EKİPMANLARI", "İş Ekipmanları" },
+        { "DİĞER", "Diğer" }
+    };
+    var categoryOrder = new[] { "NAKLİYE", "SEYAHAT/ULAŞIM", "KONAKLAMA/YEMEK", "PAKETLEME", "İŞ EKİPMANLARI", "DİĞER" };
+    var groupedResourceExpenses = resourceExpenses
+        .Where(e => !string.IsNullOrWhiteSpace(e.Category))
+        .GroupBy(e => e.Category)
+        .OrderBy(g => 
+        {
+            var index = Array.IndexOf(categoryOrder, g.Key);
+            return index >= 0 ? index : int.MaxValue;
+        })
+        .ToList();
+    var hasCommercialDetails = !string.IsNullOrWhiteSpace(paymentMethod) || !string.IsNullOrWhiteSpace(paymentTerm) || !string.IsNullOrWhiteSpace(targetPrice) || !string.IsNullOrWhiteSpace(Model?.CommercialNote);
+    var technicalGroups = technicalSectionsList.Any()
+        ? technicalSectionsList.GroupBy(ts => ts.MainTitle).ToList()
+        : new List<IGrouping<string, TechnicalSectionItem>>();
+    var workPlanRows = new List<(WorkBreakdownItem Node, int Depth)>();
+    void FlattenWorkPlans(IEnumerable<WorkBreakdownItem> nodes, int depth)
+    {
+        if (nodes == null)
+        {
+            return;
+        }
+
+        foreach (var node in nodes)
+        {
+            workPlanRows.Add((node, depth));
+            if (node.Children != null && node.Children.Any())
+            {
+                FlattenWorkPlans(node.Children, depth + 1);
+            }
+        }
+    }
+
+    FlattenWorkPlans(workPlanList, 0);
+    
+    // İş Planı toplam giderlerini hesapla
+    var workPlanTotal = workPlanRows.Sum(row => row.Node.TotalAmount ?? 0m);
+    
+    // Finansal Özet için hesaplamalar (Toplam Giderlere göre - İş Planı + Diğer Giderler)
+    var totalAmountValue = expensesTotal + workPlanTotal; // Toplam Tutar = İş Planı Giderleri + Diğer Giderler
+    var vatAmount = totalAmountValue * vatRate; // KDV = Toplam Tutar * KDV Oranı
+    var grandTotal = totalAmountValue + vatAmount; // Genel Toplam = Toplam Tutar + KDV
+
+    string BuildInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "SO";
+        }
+
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1)
+        {
+            return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpperInvariant();
+        }
+
+        return string.Concat(parts.Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    }
+
+    var initials = BuildInitials(companyName);
+    var editUrl = proposalId == Guid.Empty ? "#" : Url.Action("Edit", "Proposals", new { id = proposalId });
+    var listUrl = Url.Action("Index", "Proposals") ?? "/Proposals";
+    var wordUrl = proposalId == Guid.Empty ? "#" : Url.Action("ExportToWord", "Proposals", new { id = proposalId });
+    var managementUrl = proposalId == Guid.Empty ? "#" : $"/Proposals/Detail/{proposalId}";
+}
+
+@section Styles {
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
+        @@import url('https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap');
+
+        body {
+            background-color: #f1f5f9;
+        }
+
+        .preview-page {
+            min-height: 100vh;
+            background-color: #f1f5f9;
+            font-family: 'Libre Franklin', 'Segoe UI', sans-serif;
+        }
+
+        .preview-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            background: #0f172a;
+            color: #fff;
+            padding: 0.85rem 1.5rem;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.35);
+        }
+
+        .preview-toolbar .btn-link {
+            color: rgba(255, 255, 255, 0.7) !important;
+        }
+
+        .preview-wrapper {
+            display: flex;
+            gap: 2rem;
+            align-items: flex-start;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        .doc-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .doc-sheet {
+            width: 100%;
+            max-width: 210mm;
+            min-height: 297mm;
+            background: #fff;
+            border-radius: 6px;
+            box-shadow: 0 25px 60px rgba(15, 23, 42, 0.12);
+            padding: 2.5cm;
+        }
+
+        .document-header {
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .brand-logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .document-heading {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .label-muted {
+            text-transform: uppercase;
+            letter-spacing: .2em;
+            font-size: .72rem;
+            color: #94a3b8;
+        }
+
+        .recipient-block {
+            background: #f8fafc;
+            border-left: 4px solid #1d4ed8;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .section-heading {
+            font-size: 1rem;
+            letter-spacing: .08em;
+            color: #94a3b8;
+            text-transform: uppercase;
+            margin-bottom: .75rem;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 1rem;
+        }
+
+        .section-subtitle {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: .5rem;
+        }
+
+        .info-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1.25rem;
+            height: 100%;
+        }
+
+        .info-card .label-muted {
+            letter-spacing: .12em;
+        }
+
+        .info-card h4 {
+            font-size: 1.05rem;
+            margin-bottom: .35rem;
+        }
+
+        .doc-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .doc-table thead th {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            background-color: #eff6ff;
+            color: #1e40af;
+            font-weight: 600;
+            border-bottom: 1px solid #E5E7EB;
+            padding: 12px 8px;
+            text-align: left;
+        }
+
+        .doc-table tbody td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        /* İş Planı / WBS Tablosu için özel stiller */
+        .workplan-wbs-table {
+            table-layout: fixed;
+            width: 100%;
+        }
+
+        .workplan-wbs-table thead th {
+            font-size: 9px !important;
+            white-space: normal !important;
+            word-break: normal;
+            overflow-wrap: break-word;
+            line-height: 1.1;
+            padding: 2px 1px !important;
+            text-align: center;
+            vertical-align: bottom !important;
+            background-color: #f8fafc;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .workplan-wbs-table tbody td {
+            padding: 14px 12px;
+            vertical-align: middle;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.85rem;
+        }
+
+        .workplan-wbs-table tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        /* Sütun genişlikleri HTML'de inline style olarak tanımlı */
+        
+        /* Tüm başlıklar için minimum genişlik */
+        .workplan-wbs-table thead th {
+            min-width: 60px !important;
+        }
+        
+        /* Özellikle dar sütunlar için ek minimum genişlik - Ek Mesai, Pazar/Tatil, Harcırah */
+        .workplan-wbs-table thead th:nth-child(5),
+        .workplan-wbs-table thead th:nth-child(6),
+        .workplan-wbs-table thead th:nth-child(7) {
+            min-width: 60px !important;
+        }
+        
+        /* Tbody hücreleri için minimum genişlik */
+        .workplan-wbs-table tbody td:nth-child(5),
+        .workplan-wbs-table tbody td:nth-child(6),
+        .workplan-wbs-table tbody td:nth-child(7),
+        .workplan-wbs-table tbody td:nth-child(8),
+        .workplan-wbs-table tbody td:nth-child(9) {
+            min-width: 60px;
+        }
+
+        /* Hücre içerik hizalamaları */
+        .workplan-wbs-table tbody td:first-child,
+        .workplan-wbs-table tbody td:nth-child(4),
+        .workplan-wbs-table tbody td:nth-child(5),
+        .workplan-wbs-table tbody td:nth-child(6),
+        .workplan-wbs-table tbody td:nth-child(7),
+        .workplan-wbs-table tbody td:nth-child(8),
+        .workplan-wbs-table tbody td:nth-child(9) {
+            text-align: center;
+        }
+
+        .workplan-wbs-table tbody td:nth-child(2),
+        .workplan-wbs-table tbody td:nth-child(3) {
+            text-align: left;
+        }
+
+        .doc-table .text-end {
+            text-align: right;
+        }
+
+        .doc-table .text-center {
+            text-align: center;
+        }
+
+        .col-wide { width: 40%; }
+        .col-medium { width: 25%; }
+        .col-narrow { width: 15%; }
+        .col-tight { width: 10%; }
+        .col-flex { width: auto; }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            color: #475569;
+            background: #f8fafc;
+        }
+
+        .note-block {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f9fafc;
+        }
+
+        .note-block span {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #94a3b8;
+            margin-bottom: 0.35rem;
+        }
+
+        .simple-list {
+            list-style: none;
+            padding-left: 0;
+            margin-bottom: 0;
+        }
+
+        .simple-list li {
+            padding: .35rem 0;
+            border-bottom: 1px solid #edf2f7;
+        }
+
+        .financial-summary {
+            max-width: 320px;
+            margin-left: auto;
+        }
+
+        .financial-summary .row + .row {
+            border-top: 1px solid #e2e8f0;
+            margin-top: .4rem;
+            padding-top: .4rem;
+        }
+
+        .document-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 3rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e2e8f0;
+            font-size: .9rem;
+            color: #94a3b8;
+        }
+
+        .preview-toc {
+            width: 220px;
+            position: sticky;
+            top: 120px;
+            background: transparent;
+            border-radius: 0;
+            padding: 0.5rem 0;
+        }
+
+        .preview-toc h6 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.22em;
+            color: #cbd5f5;
+            margin-bottom: 0.5rem;
+        }
+
+        .toc-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            border-left: 1px solid rgba(148, 163, 184, 0.5);
+        }
+
+        .toc-list a {
+            display: block;
+            padding: 0.35rem 0.5rem 0.35rem 1rem;
+            color: #94a3b8;
+            text-decoration: none;
+            font-weight: 600;
+            position: relative;
+            transition: color 0.2s, padding-left 0.2s;
+        }
+
+        .toc-list a::before {
+            content: '';
+            position: absolute;
+            left: -1px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 0;
+            background: #0f172a;
+            transition: height 0.2s, background 0.2s;
+        }
+
+        .toc-list a:hover,
+        .toc-list a.active {
+            color: #1f2937;
+            padding-left: 1.15rem;
+        }
+
+        .toc-list a:hover::before,
+        .toc-list a.active::before {
+            height: 14px;
+            background: #2563eb;
+        }
+
+        .toc-list a:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 4px;
+        }
+
+        @@media print {
+            body {
+                background: #fff !important;
+            }
+
+            .preview-toolbar {
+            display: none !important;
+            }
+
+            .preview-wrapper {
+                padding: 0;
+            }
+
+            .preview-toc {
+                display: none !important;
+            }
+
+            .doc-sheet {
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 2.5cm !important;
+                page-break-after: always;
+            }
+        }
+
+        @@media (max-width: 1200px) {
+            .preview-wrapper {
+                flex-direction: column;
+            }
+
+            .preview-toc {
+                position: static;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+                padding: 0.75rem 0;
+            }
+
+            .toc-list {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                border-left: none;
+                border-top: 1px solid rgba(148, 163, 184, 0.4);
+                padding-top: 0.5rem;
+            }
+        }
+
+        @@media (max-width: 768px) {
+            .doc-sheet {
+                padding: 1.5cm;
+            }
+        }
+    </style>
+}
+
+<div class="preview-page">
+    <div class="preview-toolbar">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                <span class="label-muted d-block mb-1">Belge</span>
+                <h5 class="mb-0 text-white">Teklif Önizleme</h5>
+                    </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-link text-decoration-none" href="@listUrl">
+                    Listeye Dön
+                </a>
+                <a class="btn btn-sm btn-primary @toolbarDisabled" href="@editUrl">
+                    Düzenle
+                </a>
+                <a class="btn btn-sm btn-success text-white @toolbarDisabled" href="@wordUrl" target="_blank" rel="noopener">
+                    Word İndir
+                </a>
+                <a class="btn btn-sm btn-outline-light @toolbarDisabled" href="@managementUrl">
+                    Yönetim Detaylarına Git
+                </a>
+            </div>
+            </div>
+        </div>
+
+    <div class="preview-wrapper">
+        <div class="doc-stage">
+            <div class="doc-sheet" id="section-start">
+            <header class="document-header d-flex flex-wrap justify-content-between align-items-start gap-4">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="brand-logo">
+                        @initials
+                    </div>
+                    <div>
+                        <div class="label-muted mb-1">Firma</div>
+                        <div class="document-heading">@companyName</div>
+                        <div class="text-muted">@proposalName</div>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="label-muted mb-1">Teklif Detayı</div>
+                    <h5 class="mb-1">Teklif No: @proposalCode</h5>
+                    <div class="text-muted">Tarih: @proposalDate</div>
+                    <div class="text-muted">Validite: @validUntil</div>
+                </div>
+            </header>
+
+            <section class="recipient-block">
+                <div class="label-muted mb-2">Muhatap Bilgileri</div>
+                <h5 class="mb-1">Sayın @customerName,</h5>
+                <p class="mb-1">@customerAddress</p>
+                <p class="mb-0 text-muted">@Model?.CustomerEmail &middot; @Model?.CustomerPhone</p>
+            </section>
+
+            <section class="document-section mb-4">
+                <div class="section-heading">Genel Bakış</div>
+                <div class="section-title">Teklif Özeti</div>
+                <p class="text-secondary mb-0">@summary</p>
+            </section>
+
+            <section class="document-section mb-4">
+                <div class="section-heading">Kritik Bilgiler</div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="info-card">
+                            <span class="label-muted">Proje Adı</span>
+                            <h4>@proposalName</h4>
+                            <p class="mb-0 text-muted">Hazırlayan: @(string.IsNullOrWhiteSpace(Model?.PreparedBy) ? "Belirtilmemiş" : Model.PreparedBy)</p>
+                        </div>
+                    </div>
+                                <div class="col-md-6">
+                        <div class="info-card">
+                            <span class="label-muted">Finansal Özeti</span>
+                            <h4>@formattedTotal</h4>
+                            <p class="mb-0 text-muted">Hedef Fiyat: @targetPrice</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-card">
+                            <span class="label-muted">Ödeme Planı</span>
+                            <h4>@paymentTerm</h4>
+                            <p class="mb-0 text-muted">Yöntem: @paymentMethod</p>
+                </div>
+                    </div>
+                                <div class="col-md-6">
+                        <div class="info-card">
+                            <span class="label-muted">Teslimat</span>
+                            <h4>@(Model?.DeliveryDurationDays.HasValue == true ? $"{Model.DeliveryDurationDays} gün" : "Belirlenecek")</h4>
+                            <p class="mb-0 text-muted">Geçerlilik Tarihi: @validUntil</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div>
+
+            <div class="doc-sheet" id="section-technical">
+                <section class="document-section mb-4">
+                    <div class="section-heading">Proje Kapsamı</div>
+                    <div class="section-title">Teknik ve Operasyonel Yaklaşım</div>
+                    <p class="text-secondary mb-3">@scope</p>
+                    <table class="doc-table">
+                        <colgroup>
+                            <col class="col-medium" />
+                            <col class="col-wide" />
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Kapsam</th>
+                                <th>Detay</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Uygulama Alanı</td>
+                                <td>@(string.IsNullOrWhiteSpace(Model?.QuantityUnit) ? "Belirtilmedi" : Model.QuantityUnit)</td>
+                            </tr>
+                            <tr>
+                                <td>Termin Planı</td>
+                                <td>@(Model?.OfferDurationDays.HasValue == true ? $"{Model.OfferDurationDays} iş günü" : "Belirlenecek")</td>
+                            </tr>
+                            <tr>
+                                <td>Operasyon Notu</td>
+                                <td>@commercialNote</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                @if (riskList.Any())
+                {
+                    <section class="document-section mb-4">
+                        <div class="section-heading">Risk Analizi</div>
+                        <table class="doc-table">
+                            <colgroup>
+                                <col class="col-wide" />
+                                <col class="col-narrow" />
+                                <col class="col-flex" />
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Risk Başlığı</th>
+                                    <th>Durum</th>
+                                    <th>Açıklama</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var risk in riskList)
+                                {
+                                    var riskStatus = risk.IsApplicable == false ? "Uygulanmıyor" : "Takipte";
+                                    <tr>
+                                        <td>@risk.Title</td>
+                                        <td class="text-center">
+                                            <span class="status-pill">@riskStatus</span>
+                                        </td>
+                                        <td>@risk.Description</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </section>
+                }
+
+                @if (technicalGroups.Any())
+                {
+                    <section class="document-section mb-4">
+                        <div class="section-heading">Teknik Bölümler</div>
+                        @foreach (var block in technicalGroups)
+                        {
+                            var validItems = block.Where(item => 
+                                !string.IsNullOrWhiteSpace(item.SubTitle) && 
+                                !string.IsNullOrWhiteSpace(item.Description)).ToList();
+                            
+                            @if (validItems.Any())
+                            {
+                                <div class="mb-3">
+                                    <div class="section-subtitle">@block.Key</div>
+                                    <div class="info-card">
+                                        <ul class="simple-list">
+                                            @foreach (var item in validItems)
+                                            {
+                                                <li>
+                                                    <strong>@item.SubTitle:</strong>
+                                                    <span class="text-muted">@item.Description</span>
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </section>
+                }
+
+                @if (workPlanRows.Any())
+                {
+                    <section class="document-section mb-4">
+                        <div class="section-heading">İş Planı / WBS</div>
+                        <table class="doc-table workplan-wbs-table">
+                            <colgroup>
+                                <col style="width: 6%;" />
+                                <col style="width: 25%;" />
+                                <col style="width: 18%;" />
+                                <col style="width: 8%;" />
+                                <col style="width: 8%;" />
+                                <col style="width: 8%;" />
+                                <col style="width: 9%;" />
+                                <col style="width: 9%;" />
+                                <col style="width: 9%;" />
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Kod</th>
+                                    <th>İş Paketi</th>
+                                    <th>Sorumlu</th>
+                                    <th>Çalışma Saati</th>
+                                    <th>Ek Mesai</th>
+                                    <th>Pazar/<br>Tatil</th>
+                                    <th>Harcırah (₺)</th>
+                                    <th>Birim Ücret (₺)</th>
+                                    <th>Toplam (₺)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in workPlanRows)
+                                {
+                                    var node = row.Node;
+                                    var depth = row.Depth;
+                                    <tr>
+                                        <td class="text-muted">@node.Code</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2" style="padding-left:@(depth * 16)px;">
+                                                @if (depth > 0)
+                                                {
+                                                    <span style="width: 14px; height: 1px; background:#cbd5f5; display:inline-block;"></span>
+                                                }
+                                                <span>@node.Description</span>
+                                            </div>
+                                        </td>
+                                        <td>@(string.IsNullOrWhiteSpace(node.ResponsiblePersonName) ? "-" : node.ResponsiblePersonName)</td>
+                                        <td class="text-center">@string.Format(culture, "{0:N2}", node.WorkingHours ?? 0m)</td>
+                                        <td class="text-center">@string.Format(culture, "{0:N2}", node.OvertimeHours ?? 0m)</td>
+                                        <td class="text-center">@string.Format(culture, "{0:N2}", node.WeekendHours ?? 0m)</td>
+                                        <td class="text-end">@string.Format(culture, "{0:N2}", node.PerDiem ?? 0m)</td>
+                                        <td class="text-end">@string.Format(culture, "{0:N2}", node.ResponsibleUnitRate ?? 0m)</td>
+                                        <td class="text-end fw-semibold">@string.Format(culture, "{0:N2}", node.TotalAmount ?? 0m)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (workPlanTotal > 0)
+                        {
+                            <div class="text-end mt-3 fw-bold" style="font-size: 0.95rem;">
+                                Toplam: @string.Format(culture, "{0:N2} {1}", workPlanTotal, Model?.Currency ?? "₺")
+                            </div>
+                        }
+                    </section>
+                }
+            </div>
+
+            <div class="doc-sheet" id="section-commercial">
+                @if (hasCommercialDetails)
+                {
+                    <section class="document-section mb-4">
+                        <div class="section-heading">Ticari Koşullar</div>
+                        <table class="doc-table">
+                            <colgroup>
+                                <col class="col-medium" />
+                                <col class="col-wide" />
+                            </colgroup>
+                            <tbody>
+                                <tr>
+                                    <td>Ödeme Yöntemi</td>
+                                    <td>@paymentMethod</td>
+                                </tr>
+                                <tr>
+                                    <td>Ödeme Şartı</td>
+                                    <td>@paymentTerm</td>
+                                </tr>
+                                <tr>
+                                    <td>Geçerlilik Tarihi</td>
+                                    <td>@validUntil</td>
+                                </tr>
+                                <tr>
+                                    <td>Hedef Fiyat</td>
+                                    <td>@targetPrice</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        @if (!string.IsNullOrWhiteSpace(Model?.CommercialNote))
+                        {
+                            <div class="note-block">
+                                <span>Ek Notlar</span>
+                                <p class="mb-0">@Model.CommercialNote</p>
+                            </div>
+                        }
+                    </section>
+                }
+
+                @if (competitorList.Any() || partnerList.Any())
+                {
+                    <section class="document-section mb-4">
+                        <div class="section-heading">Pazar Durumu</div>
+                        <div class="row g-4">
+                            @if (competitorList.Any())
+                            {
+                                <div class="col-md-6">
+                                    <div class="section-title fs-5 mb-3">Rekabet Analizi</div>
+                                    <table class="doc-table">
+                                        <colgroup>
+                                            <col class="col-wide" />
+                                            <col class="col-medium" />
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th>Firma</th>
+                                                <th class="text-end">Teklif</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var competitor in competitorList)
+                                            {
+                                                <tr>
+                                                    <td>@competitor.CompanyName</td>
+                                                    <td class="text-end">
+                                                        @(competitor.OfferedPrice.HasValue
+                                                            ? string.Format(culture, "{0:N2} {1}", competitor.OfferedPrice, Model.Currency ?? "₺")
+                                                            : "-")
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            @if (partnerList.Any())
+                            {
+                                <div class="col-md-6">
+                                    <div class="section-title fs-5 mb-3">İş Ortakları</div>
+                                    <table class="doc-table">
+                                        <colgroup>
+                                            <col class="col-medium" />
+                                            <col class="col-wide" />
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th>Firma</th>
+                                                <th>Rol / Not</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var partner in partnerList)
+                                            {
+                                                <tr>
+                                                    <td>@partner.CompanyName</td>
+                                                    <td>@(string.IsNullOrWhiteSpace(partner.Role) ? partner.Note : $"{partner.Role} - {partner.Note}")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+
+            <div class="doc-sheet" id="section-financial">
+                @if (resourceExpenses.Any() || subcontractorExpenses.Any())
+                {
+                    <!-- Kaynak Yönetimi - Kategori Bazlı Tablolar -->
+                    @if (groupedResourceExpenses.Any())
+                    {
+                        <section class="document-section mb-5">
+                            <div class="section-heading">KAYNAK YÖNETİMİ</div>
+                            
+                            @foreach (var categoryGroup in groupedResourceExpenses)
+                            {
+                                var categoryName = expenseCategories.ContainsKey(categoryGroup.Key) 
+                                    ? expenseCategories[categoryGroup.Key] 
+                                    : categoryGroup.Key;
+                                var categoryExpenses = categoryGroup.ToList();
+                                var categoryTotal = categoryExpenses.Sum(e => e.TotalPrice ?? 0m);
+                                
+                                <div class="mb-4">
+                                    <div class="section-subtitle mb-2">@categoryName</div>
+                                    <table class="doc-table" style="table-layout: fixed; width: 100%;">
+                                        <colgroup>
+                                            <col style="width: 20%;" />
+                                            <col style="width: 12%;" />
+                                            <col style="width: 13%;" />
+                                            <col style="width: 13%;" />
+                                            <col style="width: 10%;" />
+                                            <col style="width: 32%;" />
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TÜRÜ</th>
+                                                <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">MİKTAR/KM</th>
+                                                <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">BİRİM FİYAT</th>
+                                                <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TOPLAM</th>
+                                                <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">DÖVİZ</th>
+                                                <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">AÇIKLAMA</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var expense in categoryExpenses)
+                                            {
+                                                <tr style="border-bottom: 1px solid #eee;">
+                                                    <td class="text-start" style="padding: 12px 8px; white-space: normal; word-wrap: break-word; font-size: 0.85rem; line-height: 1.4;">@(!string.IsNullOrWhiteSpace(expense.Type) ? expense.Type : expense.Category)</td>
+                                                    <td class="text-center" style="padding: 12px 8px;">@(expense.Quantity?.ToString("N0", culture) ?? expense.Description ?? "-")</td>
+                                                    <td class="text-end" style="padding: 12px 8px;">@(
+                                                        expense.UnitPrice.HasValue
+                                                            ? string.Format(culture, "{0:N2}", expense.UnitPrice)
+                                                            : "-")</td>
+                                                    <td class="text-end" style="padding: 12px 8px;">@(
+                                                        expense.TotalPrice.HasValue
+                                                            ? string.Format(culture, "{0:N2}", expense.TotalPrice)
+                                                            : "-")</td>
+                                                    <td class="text-center" style="padding: 12px 8px;">@(expense.Currency == "TRY" ? "TL" : expense.Currency)</td>
+                                                    <td class="text-start" style="white-space: normal; word-wrap: break-word; padding: 12px 8px;">@(string.IsNullOrWhiteSpace(expense.Notes) ? "-" : expense.Notes)</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            
+                            <div class="text-end mt-3 fw-bold" style="font-size: 0.95rem;">
+                                Toplam: @string.Format(culture, "{0:N2} {1}", resourceExpensesTotal, Model?.Currency ?? "₺")
+                            </div>
+                        </section>
+                    }
+
+                    <!-- Taşeron Giderleri - Kategori Bazlı Tablolar -->
+                    @if (groupedSubcontractorExpenses.Any())
+                    {
+                        <section class="document-section mb-5">
+                            <div class="section-heading">TAŞERON GİDERLERİ</div>
+                            
+                            @foreach (var categoryGroup in groupedSubcontractorExpenses)
+                            {
+                                var categoryName = subcontractorCategories.ContainsKey(categoryGroup.Key) 
+                                    ? subcontractorCategories[categoryGroup.Key] 
+                                    : categoryGroup.Key;
+                                var categoryExpenses = categoryGroup.ToList();
+                                var categoryTotal = categoryExpenses.Sum(e => e.TotalPrice ?? 0m);
+                                
+                                <div class="mb-4">
+                                    <div class="section-subtitle mb-2">@categoryName</div>
+                                    
+                                    @if (categoryGroup.Key == "SGK")
+                                    {
+                                        <table class="doc-table" style="table-layout: fixed; width: 100%;">
+                                            <colgroup>
+                                                <col style="width: 20%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 30%;" />
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">SİG. ÇALIŞILAN GÜN</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">KİŞİ SAYISI</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">BİRİM FİYAT</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TOPLAM ÜCRET</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">AÇIKLAMA</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var expense in categoryExpenses)
+                                                {
+                                                    var totalPrice = expense.TotalPrice ?? (expense.Quantity.HasValue && expense.UnitPrice.HasValue ? expense.Quantity.Value * expense.UnitPrice.Value : (decimal?)null);
+                                                    <tr style="border-bottom: 1px solid #eee;">
+                                                        <td class="text-center" style="padding: 12px 8px;">@(expense.Quantity?.ToString("N0", culture) ?? "-")</td>
+                                                        <td class="text-center" style="padding: 12px 8px;">@(expense.Quantity?.ToString("N0", culture) ?? "-")</td>
+                                                        <td class="text-end" style="padding: 12px 8px;">@(expense.UnitPrice.HasValue ? string.Format(culture, "{0:N2}", expense.UnitPrice) : "-")</td>
+                                                        <td class="text-end" style="padding: 12px 8px;">@(totalPrice.HasValue ? string.Format(culture, "{0:N2}", totalPrice) : "-")</td>
+                                                        <td class="text-start" style="white-space: normal; word-wrap: break-word; padding: 12px 8px; font-size: 0.85rem;">@(string.IsNullOrWhiteSpace(expense.Notes) ? (string.IsNullOrWhiteSpace(expense.Description) ? "-" : expense.Description) : expense.Notes)</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    }
+                                    else if (categoryGroup.Key == "SEYAHAT/ULAŞIM")
+                                    {
+                                        <table class="doc-table" style="table-layout: fixed; width: 100%;">
+                                            <colgroup>
+                                                <col style="width: 20%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 30%;" />
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TÜRÜ</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">GİDİŞ/DÖNÜŞ</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">BİRİM FİYAT</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TOPLAM ÜCRET</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">AÇIKLAMA</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var expense in categoryExpenses)
+                                                {
+                                                    var totalPrice = expense.TotalPrice ?? (expense.Quantity.HasValue && expense.UnitPrice.HasValue ? expense.Quantity.Value * expense.UnitPrice.Value : (decimal?)null);
+                                                    <tr style="border-bottom: 1px solid #eee;">
+                                                        <td class="text-start" style="padding: 12px 8px; white-space: normal; word-wrap: break-word; font-size: 0.85rem; line-height: 1.4;">@(!string.IsNullOrWhiteSpace(expense.Type) ? expense.Type : "-")</td>
+                                                        <td class="text-center" style="padding: 12px 8px;">@(expense.Quantity?.ToString("N0", culture) ?? "-")</td>
+                                                        <td class="text-end" style="padding: 12px 8px;">@(expense.UnitPrice.HasValue ? string.Format(culture, "{0:N2}", expense.UnitPrice) : "-")</td>
+                                                        <td class="text-end" style="padding: 12px 8px;">@(totalPrice.HasValue ? string.Format(culture, "{0:N2}", totalPrice) : "-")</td>
+                                                        <td class="text-start" style="white-space: normal; word-wrap: break-word; padding: 12px 8px; font-size: 0.85rem;">@(string.IsNullOrWhiteSpace(expense.Notes) ? (string.IsNullOrWhiteSpace(expense.Description) ? "-" : expense.Description) : expense.Notes)</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    }
+                                    else if (categoryGroup.Key == "KONAKLAMA/YEMEK")
+                                    {
+                                        <table class="doc-table" style="table-layout: fixed; width: 100%;">
+                                            <colgroup>
+                                                <col style="width: 20%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 30%;" />
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TÜRÜ</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">KONAKLAMA SÜRESİ</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">BİRİM FİYAT</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TOPLAM ÜCRET</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">AÇIKLAMA</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var expense in categoryExpenses)
+                                                {
+                                                    var totalPrice = expense.TotalPrice ?? (expense.Quantity.HasValue && expense.UnitPrice.HasValue ? expense.Quantity.Value * expense.UnitPrice.Value : (decimal?)null);
+                                                    <tr style="border-bottom: 1px solid #eee;">
+                                                        <td class="text-start" style="padding: 12px 8px; white-space: normal; word-wrap: break-word; font-size: 0.85rem; line-height: 1.4;">@(!string.IsNullOrWhiteSpace(expense.Type) ? expense.Type : "-")</td>
+                                                        <td class="text-center" style="padding: 12px 8px;">@(expense.Quantity?.ToString("N0", culture) ?? "-")</td>
+                                                        <td class="text-end" style="padding: 12px 8px;">@(expense.UnitPrice.HasValue ? string.Format(culture, "{0:N2}", expense.UnitPrice) : "-")</td>
+                                                        <td class="text-end" style="padding: 12px 8px;">@(totalPrice.HasValue ? string.Format(culture, "{0:N2}", totalPrice) : "-")</td>
+                                                        <td class="text-start" style="white-space: normal; word-wrap: break-word; padding: 12px 8px; font-size: 0.85rem;">@(string.IsNullOrWhiteSpace(expense.Notes) ? (string.IsNullOrWhiteSpace(expense.Description) ? "-" : expense.Description) : expense.Notes)</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    }
+                                    else
+                                    {
+                                        <table class="doc-table" style="table-layout: fixed; width: 100%;">
+                                            <colgroup>
+                                                <col style="width: 20%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 15%;" />
+                                                <col style="width: 30%;" />
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TÜRÜ</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">MİKTAR</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">BİRİM FİYAT</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">TOPLAM ÜCRET</th>
+                                                    <th class="text-center text-uppercase" style="font-size: 0.75rem; padding: 12px 8px; background-color: #eff6ff; color: #1e40af; font-weight: 600; border-bottom: 1px solid #E5E7EB;">AÇIKLAMA</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var expense in categoryExpenses)
+                                                {
+                                                    var totalPrice = expense.TotalPrice ?? (expense.Quantity.HasValue && expense.UnitPrice.HasValue ? expense.Quantity.Value * expense.UnitPrice.Value : (decimal?)null);
+                                                    <tr style="border-bottom: 1px solid #eee;">
+                                                        <td class="text-start" style="padding: 12px 8px; white-space: normal; word-wrap: break-word; font-size: 0.85rem; line-height: 1.4;">@(!string.IsNullOrWhiteSpace(expense.Type) ? expense.Type : "-")</td>
+                                                        <td class="text-center" style="padding: 12px 8px;">@(expense.Quantity?.ToString("N0", culture) ?? "-")</td>
+                                                        <td class="text-end" style="padding: 12px 8px;">@(expense.UnitPrice.HasValue ? string.Format(culture, "{0:N2}", expense.UnitPrice) : "-")</td>
+                                                        <td class="text-end" style="padding: 12px 8px;">@(totalPrice.HasValue ? string.Format(culture, "{0:N2}", totalPrice) : "-")</td>
+                                                        <td class="text-start" style="white-space: normal; word-wrap: break-word; padding: 12px 8px; font-size: 0.85rem;">@(string.IsNullOrWhiteSpace(expense.Notes) ? (string.IsNullOrWhiteSpace(expense.Description) ? "-" : expense.Description) : expense.Notes)</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    }
+                                </div>
+                            }
+                            
+                            <div class="text-end mt-3 fw-bold" style="font-size: 0.95rem;">
+                                Toplam: @string.Format(culture, "{0:N2} {1}", subcontractorExpensesTotal, Model?.Currency ?? "₺")
+                            </div>
+                        </section>
+                    }
+
+                    <!-- Genel Toplam -->
+                    @if (resourceExpenses.Any() && subcontractorExpenses.Any())
+                    {
+                        <div class="text-end mt-4 fw-bold" style="font-size: 1rem; border-top: 2px solid #e9ecef; padding-top: 1rem;">
+                            Toplam Gider: @string.Format(culture, "{0:N2} {1}", expensesTotal, Model?.Currency ?? "₺")
+                        </div>
+                    }
+                }
+
+                <section class="document-section">
+                    <div class="section-heading">Finansal Özet</div>
+                    <div class="financial-summary">
+                        <div class="row">
+                            <div class="col text-muted">Toplam Tutar</div>
+                            <div class="col text-end fw-semibold">@string.Format(culture, "{0:N2} {1}", totalAmountValue, Model?.Currency ?? "₺")</div>
+                        </div>
+                        <div class="row">
+                            <div class="col text-muted">KDV (@(vatRate * 100)%)</div>
+                            <div class="col text-end fw-semibold">@string.Format(culture, "{0:N2} {1}", vatAmount, Model?.Currency ?? "₺")</div>
+                        </div>
+                        <div class="row">
+                            <div class="col text-muted">Genel Toplam</div>
+                            <div class="col text-end fw-bold text-dark">@string.Format(culture, "{0:N2} {1}", grandTotal, Model?.Currency ?? "₺")</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="document-footer">
+                    <span>© @DateTime.UtcNow.Year @companyName. Tüm hakları saklıdır.</span>
+                    <span>Sayfa Önizleme</span>
+                </footer>
+            </div>
+        </div>
+
+        <aside class="preview-toc">
+            <h6>İçindekiler</h6>
+            <ul class="toc-list">
+                <li><a href="#section-start">Başlangıç</a></li>
+                <li><a href="#section-technical">Teknik</a></li>
+                <li><a href="#section-commercial">Ticari</a></li>
+                <li><a href="#section-financial">Fiyatlar</a></li>
+            </ul>
+        </aside>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const links = Array.from(document.querySelectorAll('.toc-list a'));
+        const sections = links
+            .map(link => {
+                const targetId = link.getAttribute('href')?.replace('#', '');
+                const element = targetId ? document.getElementById(targetId) : null;
+                return element ? { element, link } : null;
+            })
+            .filter(Boolean);
+
+        if (!sections.length) {
+            return;
+        }
+
+        let isManualClick = false;
+        let scrollEndTimer = null;
+        let scrollTimer = null;
+        let currentActiveLink = null;
+
+        const setActive = (activeLink) => {
+            if (!activeLink || currentActiveLink === activeLink) {
+                return;
+            }
+
+            if (currentActiveLink) {
+                currentActiveLink.classList.remove('active');
+            }
+
+            currentActiveLink = activeLink;
+            currentActiveLink.classList.add('active');
+        };
+
+        const findActiveSection = () => {
+            const scrollY = window.scrollY;
+            const viewportHeight = window.innerHeight;
+            const triggerPoint = scrollY + viewportHeight * 0.25;
+
+            let bestMatch = null;
+            let bestDistance = Infinity;
+
+            for (let i = sections.length - 1; i >= 0; i--) {
+                const { element, link } = sections[i];
+                const rect = element.getBoundingClientRect();
+                const elementTop = scrollY + rect.top;
+
+                if (rect.top < viewportHeight && rect.bottom > 0) {
+                    if (elementTop <= triggerPoint) {
+                        const distance = triggerPoint - elementTop;
+                        if (distance < bestDistance) {
+                            bestDistance = distance;
+                            bestMatch = link;
+                        }
+                    }
+                }
+            }
+
+            if (!bestMatch) {
+                for (let i = 0; i < sections.length; i++) {
+                    const { element, link } = sections[i];
+                    const rect = element.getBoundingClientRect();
+                    if (rect.top < viewportHeight && rect.bottom > 0) {
+                        bestMatch = link;
+                        break;
+                    }
+                }
+            }
+
+            return bestMatch;
+        };
+
+        const handleScroll = () => {
+            if (isManualClick) {
+                return;
+            }
+
+            const activeLink = findActiveSection();
+            if (activeLink) {
+                setActive(activeLink);
+            }
+        };
+
+        const onScroll = () => {
+            if (isManualClick) {
+                return;
+            }
+
+            if (scrollTimer) {
+                return;
+            }
+
+            scrollTimer = requestAnimationFrame(() => {
+                handleScroll();
+                scrollTimer = null;
+            });
+
+            if (scrollEndTimer) {
+                clearTimeout(scrollEndTimer);
+            }
+
+            scrollEndTimer = setTimeout(() => {
+                if (isManualClick) {
+                    isManualClick = false;
+                    handleScroll();
+                }
+            }, 200);
+        };
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        handleScroll();
+
+        links.forEach(link => {
+            link.addEventListener('click', (event) => {
+                const targetId = link.getAttribute('href')?.replace('#', '');
+                const target = targetId ? document.getElementById(targetId) : null;
+                if (!target) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                if (scrollEndTimer) {
+                    clearTimeout(scrollEndTimer);
+                }
+
+                isManualClick = true;
+                setActive(link);
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                setTimeout(() => {
+                    scrollEndTimer = setTimeout(() => {
+                        isManualClick = false;
+                        handleScroll();
+                    }, 300);
+                }, 1000);
+            });
+        });
+    });
+</script>
+

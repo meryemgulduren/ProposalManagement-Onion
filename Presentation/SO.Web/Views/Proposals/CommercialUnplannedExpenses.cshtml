@@ -1,0 +1,448 @@
+@model SO.Application.Features.Queries.ProposalModule.Proposal.GetByIdProposal.GetByIdProposalQueryResponse
+@{
+    ViewData["Title"] = "Plan Dışı Gerçekleşen Giderler";
+    var proposalId = ((SO.Application.DTOs.ProposalModule.Proposal.SingleProposal)Model?.Result)?.Id.ToString() ?? Context.Request.Query["id"].ToString();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/commercial.css" />
+    <style>
+        .footer {
+            display: none !important;
+        }
+    </style>
+}
+
+<div class="container-fluid commercial-scope">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            @{ ViewBag.ProposalId = proposalId; ViewBag.CurrentStep = 8; }
+            @await Html.PartialAsync("CommercialStepsSidebar")
+        </div>
+        <div class="col-12 col-lg-9">
+            <!-- Proje Bilgi Kartı -->
+            
+            <div class="card">
+                <div class="card-header text-white" style="background: #1a202c; color: #fff !important;">
+                    <h5 class="mb-0" style="color: #fff !important;">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Plan Dışı Gerçekleşen Giderler
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="unplannedExpensesForm">
+                        @Html.AntiForgeryToken()
+                        
+                        <!-- Plan Dışı Gerçekleşen Giderler Tablosu -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0 text-muted fw-semibold">Plan Dışı Gerçekleşen Giderler</h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addUnplannedExpenseRow()" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
+                                    <i class="fas fa-plus me-1"></i>Satır Ekle
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm align-middle mb-0" style="font-size: 0.75rem; min-width: 1000px;">
+                                    <thead>
+                                        <tr>
+                                            <th class="py-1 px-1 text-center" style="width: 12%; background-color: #e74c3c; color: white; font-weight: 600; font-size: 0.7rem;">Gider Çeşiti</th>
+                                            <th class="py-1 px-1 text-center" style="width: 20%; background-color: #e74c3c; color: white; font-weight: 600; font-size: 0.7rem;">Gider Açıklaması</th>
+                                            <th class="py-1 px-1 text-center" style="width: 12%; background-color: #e74c3c; color: white; font-weight: 600; font-size: 0.7rem;">Planlanan (TL)</th>
+                                            <th class="py-1 px-1 text-center" style="width: 12%; background-color: #f39c12; color: white; font-weight: 600; font-size: 0.7rem;">Gerçekleşen (TL)</th>
+                                            <th class="py-1 px-1 text-center" style="width: 18%; background-color: #e74c3c; color: white; font-weight: 600; font-size: 0.7rem;">Sebebi</th>
+                                            <th class="py-1 px-1 text-center" style="width: 10%; background-color: #e74c3c; color: white; font-weight: 600; font-size: 0.7rem;">Tarih</th>
+                                            <th class="py-1 px-1 text-center" style="width: 10%; background-color: #e74c3c; color: white; font-weight: 600; font-size: 0.7rem;">Talep Eden</th>
+                                            <th class="py-1 px-1 text-center" style="width: 6%; background-color: #6c757d; color: white; font-weight: 600; font-size: 0.7rem;">İşlem</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="unplannedExpensesBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Genel Toplam -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card" style="background-color: #f8f9fa; border-radius: 8px;">
+                                    <div class="card-body py-3">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h5 class="mb-0 fw-bold" style="color: #495057;">Toplam Plan Dışı Giderler</h5>
+                                            </div>
+                                            <div class="d-flex gap-4">
+                                                <div class="text-center">
+                                                    <div class="text-muted" style="font-size: 0.9rem;">TL</div>
+                                                    <div class="fw-bold" style="font-size: 1.2rem; color: #28a745;">
+                                                        <span id="totalTL">0.00</span>
+                                                    </div>
+                                                </div>
+                                                <div class="text-center">
+                                                    <div class="text-muted" style="font-size: 0.9rem;">USD</div>
+                                                    <div class="fw-bold" style="font-size: 1.2rem; color: #007bff;">
+                                                        <span id="totalUSD">0.00</span>
+                                                    </div>
+                                                </div>
+                                                <div class="text-center">
+                                                    <div class="text-muted" style="font-size: 0.9rem;">EUR</div>
+                                                    <div class="fw-bold" style="font-size: 1.2rem; color: #17a2b8;">
+                                                        <span id="totalEUR">0.00</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row mt-4">
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-sm me-2" style="background-color: #4a5568; color: white; border: none; font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+                                    <i class="fas fa-save me-1"></i>Plan Dışı Giderleri Kaydet
+                                </button>
+                                <button type="button" class="btn btn-success btn-sm" onclick="exportToWord()" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+                                    <i class="fas fa-file-word me-2"></i>Word Olarak İndir
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const proposalId = '@proposalId';
+    let exchangeRates = { usdRate: 34.50, eurRate: 37.80 }; // Varsayılan kurlar
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAllUnplannedExpenses();
+        loadExchangeRates(); // Kurları yükle
+        
+        document.getElementById('unplannedExpensesForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await saveAllUnplannedExpenses();
+        });
+    });
+
+    async function loadAllUnplannedExpenses() {
+        try {
+            const response = await fetch(`/Proposals/GetUnplannedExpenses?proposalId=${proposalId}`);
+            const expenses = await response.json();
+            
+            // Mevcut satırları kontrol et
+            const existingRows = document.querySelectorAll('#unplannedExpensesBody tr');
+            
+            // Eğer tabloda satır yoksa ve veritabanında veri varsa yükle
+            if (existingRows.length === 0 && expenses.length > 0) {
+                // Load expenses
+                expenses.forEach(expense => {
+                    addUnplannedExpenseRowWithData(expense);
+                });
+            }
+            
+            calculateTotal();
+        } catch (error) {
+            console.error('Error loading unplanned expenses:', error);
+        }
+    }
+
+    function addUnplannedExpenseRow() {
+        const tbody = document.getElementById('unplannedExpensesBody');
+        const rowId = `unplanned_${Date.now()}`;
+        
+        const row = document.createElement('tr');
+        row.id = rowId;
+        row.innerHTML = `
+            <td class="py-1">
+                <select class="form-control form-control-sm" name="expenseType" style="font-size: 0.7rem; padding: 0.2rem;">
+                    <option value="">Seçiniz</option>
+                    <option value="Acil Durum">Acil Durum</option>
+                    <option value="Ek Malzeme">Ek Malzeme</option>
+                    <option value="Beklenmeyen Onarım">Beklenmeyen Onarım</option>
+                    <option value="Ek İşçilik">Ek İşçilik</option>
+                    <option value="Nakliye">Nakliye</option>
+                    <option value="Diğer">Diğer</option>
+                </select>
+            </td>
+            <td class="py-1">
+                <textarea class="form-control form-control-sm" name="description" placeholder="Açıklama" rows="1" style="font-size: 0.7rem; padding: 0.2rem; resize: vertical; min-height: 35px;"></textarea>
+            </td>
+            <td class="py-1">
+                <div class="input-group input-group-sm">
+                    <input type="number" step="0.01" class="form-control" name="plannedCost" placeholder="0.00" style="font-size: 0.7rem; padding: 0.2rem;" />
+                    <span class="input-group-text" style="font-size: 0.6rem; background-color: #f8f9fa;">TL</span>
+                </div>
+            </td>
+            <td class="py-1">
+                <div class="input-group input-group-sm">
+                    <input type="number" step="0.01" class="form-control" name="actualCost" placeholder="0.00" onchange="calculateTotal()" style="font-size: 0.7rem; padding: 0.2rem;" />
+                    <span class="input-group-text" style="font-size: 0.6rem; background-color: #f8f9fa;">TL</span>
+                </div>
+            </td>
+            <td class="py-1">
+                <textarea class="form-control form-control-sm" name="reason" placeholder="Sebep" rows="1" style="font-size: 0.7rem; padding: 0.2rem; resize: vertical; min-height: 35px;"></textarea>
+            </td>
+            <td class="py-1"><input type="date" class="form-control form-control-sm" name="expenseDate" style="font-size: 0.7rem; padding: 0.2rem;" /></td>
+            <td class="py-1"><input type="text" class="form-control form-control-sm" name="requestedBy" placeholder="Ad Soyad" style="font-size: 0.7rem; padding: 0.2rem;" /></td>
+            <td class="py-1 text-center">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeUnplannedExpenseRow('${rowId}')" style="padding: 0.1rem 0.2rem; font-size: 0.6rem;">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    }
+
+    function addUnplannedExpenseRowWithData(expense) {
+        const tbody = document.getElementById('unplannedExpensesBody');
+        const rowId = `unplanned_${Date.now()}`;
+        
+        const row = document.createElement('tr');
+        row.id = rowId;
+        row.dataset.expenseId = expense.id;
+        row.innerHTML = `
+            <td class="py-1">
+                <select class="form-control form-control-sm" name="expenseType" style="font-size: 0.7rem; padding: 0.2rem;">
+                    <option value="">Seçiniz</option>
+                    <option value="Acil Durum" ${expense.expenseType === 'Acil Durum' ? 'selected' : ''}>Acil Durum</option>
+                    <option value="Ek Malzeme" ${expense.expenseType === 'Ek Malzeme' ? 'selected' : ''}>Ek Malzeme</option>
+                    <option value="Beklenmeyen Onarım" ${expense.expenseType === 'Beklenmeyen Onarım' ? 'selected' : ''}>Beklenmeyen Onarım</option>
+                    <option value="Ek İşçilik" ${expense.expenseType === 'Ek İşçilik' ? 'selected' : ''}>Ek İşçilik</option>
+                    <option value="Nakliye" ${expense.expenseType === 'Nakliye' ? 'selected' : ''}>Nakliye</option>
+                    <option value="Diğer" ${expense.expenseType === 'Diğer' ? 'selected' : ''}>Diğer</option>
+                </select>
+            </td>
+            <td class="py-1">
+                <textarea class="form-control form-control-sm" name="description" placeholder="Açıklama" rows="1" style="font-size: 0.7rem; padding: 0.2rem; resize: vertical; min-height: 35px;">${expense.description || ''}</textarea>
+            </td>
+            <td class="py-1">
+                <div class="input-group input-group-sm">
+                    <input type="number" step="0.01" class="form-control" name="plannedCost" value="${expense.plannedCost || ''}" placeholder="0.00" style="font-size: 0.7rem; padding: 0.2rem;" />
+                    <span class="input-group-text" style="font-size: 0.6rem; background-color: #f8f9fa;">TL</span>
+                </div>
+            </td>
+            <td class="py-1">
+                <div class="input-group input-group-sm">
+                    <input type="number" step="0.01" class="form-control" name="actualCost" value="${expense.actualCost || ''}" placeholder="0.00" onchange="calculateTotal()" style="font-size: 0.7rem; padding: 0.2rem;" />
+                    <span class="input-group-text" style="font-size: 0.6rem; background-color: #f8f9fa;">TL</span>
+                </div>
+            </td>
+            <td class="py-1">
+                <textarea class="form-control form-control-sm" name="reason" placeholder="Sebep" rows="1" style="font-size: 0.7rem; padding: 0.2rem; resize: vertical; min-height: 35px;">${expense.reason || ''}</textarea>
+            </td>
+            <td class="py-1"><input type="date" class="form-control form-control-sm" name="expenseDate" value="${expense.expenseDate ? new Date(expense.expenseDate).toISOString().split('T')[0] : ''}" style="font-size: 0.7rem; padding: 0.2rem;" /></td>
+            <td class="py-1"><input type="text" class="form-control form-control-sm" name="requestedBy" value="${expense.requestedBy || ''}" placeholder="Ad Soyad" style="font-size: 0.7rem; padding: 0.2rem;" /></td>
+            <td class="py-1 text-center">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeUnplannedExpenseRow('${rowId}')" style="padding: 0.1rem 0.2rem; font-size: 0.6rem;">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    }
+
+    function removeUnplannedExpenseRow(rowId) {
+        const row = document.getElementById(rowId);
+        if (row) {
+            row.remove();
+            calculateTotal();
+        }
+    }
+
+    async function loadExchangeRates() {
+        try {
+            const response = await fetch('/Proposals/GetCurrentExchangeRates');
+            const data = await response.json();
+            exchangeRates.usdRate = data.usdRate;
+            exchangeRates.eurRate = data.eurRate;
+            console.log('Güncel kurlar yüklendi (TCMB):', data.updatedAt);
+            calculateTotal(); // Kurlar yüklendikten sonra toplamları yeniden hesapla
+        } catch (error) {
+            console.error('Kur bilgisi alınamadı, varsayılan kurlar kullanılıyor:', error);
+        }
+    }
+
+    function calculateTotal() {
+        let totalTL = 0;
+        
+        const tbody = document.getElementById('unplannedExpensesBody');
+        const rows = tbody.querySelectorAll('tr');
+        
+        rows.forEach(row => {
+            const actualCost = parseFloat(row.querySelector('[name="actualCost"]').value) || 0;
+            // Artık sadece TL kullanıyoruz, döviz türü yok
+            totalTL += actualCost;
+        });
+        
+        const totalUSD = totalTL / exchangeRates.usdRate;
+        const totalEUR = totalTL / exchangeRates.eurRate;
+        
+        document.getElementById('totalTL').textContent = totalTL.toFixed(2);
+        document.getElementById('totalUSD').textContent = totalUSD.toFixed(2);
+        document.getElementById('totalEUR').textContent = totalEUR.toFixed(2);
+    }
+
+    async function saveAllUnplannedExpenses() {
+        try {
+            // Önce mevcut tüm giderleri al
+            let existingExpenses = [];
+            try {
+                const response = await fetch(`/Proposals/GetUnplannedExpenses?proposalId=${proposalId}`);
+                existingExpenses = await response.json() || [];
+                console.log('Existing unplanned expenses:', existingExpenses.length);
+            } catch (error) {
+                console.error('Error getting existing expenses:', error);
+            }
+            
+            const allExpenses = [];
+            const currentExpenseIds = [];
+            const tbody = document.getElementById('unplannedExpensesBody');
+            const rows = tbody.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                const expenseId = row.dataset.expenseId;
+                const expenseType = row.querySelector('[name="expenseType"]').value;
+                const description = row.querySelector('[name="description"]').value;
+                const plannedCost = parseFloat(row.querySelector('[name="plannedCost"]').value) || null;
+                const actualCost = parseFloat(row.querySelector('[name="actualCost"]').value) || null;
+                const reason = row.querySelector('[name="reason"]').value;
+                const expenseDate = row.querySelector('[name="expenseDate"]').value ? new Date(row.querySelector('[name="expenseDate"]').value) : null;
+                const requestedBy = row.querySelector('[name="requestedBy"]').value;
+                
+                if (expenseType || description || actualCost || plannedCost || reason || requestedBy) {
+                    const expenseData = {
+                        id: expenseId || null,
+                        proposalId: proposalId,
+                        expenseType: expenseType,
+                        description: description,
+                        plannedCost: plannedCost,
+                        plannedCurrency: "TL", // Sabit TL
+                        actualCost: actualCost,
+                        actualCurrency: "TL", // Sabit TL
+                        reason: reason,
+                        expenseDate: expenseDate,
+                        requestedBy: requestedBy
+                    };
+                    allExpenses.push(expenseData);
+                    
+                    // Mevcut ID'leri kaydet
+                    if (expenseId) {
+                        currentExpenseIds.push(expenseId);
+                    }
+                }
+            });
+            
+            console.log('Kaydedilecek plan dışı giderler:', allExpenses);
+            
+            // Save all expenses
+            for (const expense of allExpenses) {
+                if (expense.id) {
+                    console.log('Güncelleniyor:', expense);
+                    const response = await fetch('/Proposals/UpdateUnplannedExpense', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        body: JSON.stringify(expense)
+                    });
+                    console.log('Update response:', response.status);
+                } else {
+                    console.log('Oluşturuluyor:', expense);
+                    const response = await fetch('/Proposals/CreateUnplannedExpense', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        body: JSON.stringify(expense)
+                    });
+                    console.log('Create response:', response.status);
+                }
+            }
+            
+            // Silinen kayıtları tespit et ve sil
+            for (const existingExpense of existingExpenses) {
+                if (existingExpense.id && !currentExpenseIds.includes(existingExpense.id)) {
+                    console.log('Deleting unplanned expense:', existingExpense.id);
+                    try {
+                        const response = await fetch(`/Proposals/DeleteUnplannedExpense?id=${existingExpense.id}`, {
+                            method: 'POST',
+                            headers: {
+                                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                            }
+                        });
+                        const result = await response.json();
+                        if (result.success) {
+                            console.log('Unplanned expense deleted:', existingExpense.id);
+                        } else {
+                            console.error('Error deleting unplanned expense:', result.message);
+                        }
+                    } catch (error) {
+                        console.error('Error deleting unplanned expense:', error);
+                    }
+                }
+            }
+            
+            showSuccessMessage('Plan dışı giderler başarıyla kaydedildi!');
+            
+            if (window.setCommercialStepDone) {
+                window.setCommercialStepDone(7);
+            }
+            
+            // loadAllUnplannedExpenses() çağrısını kaldırdık çünkü tabloları temizliyor
+            return true;
+        } catch (error) {
+            console.error('Error saving unplanned expenses:', error);
+            showErrorMessage('Plan dışı giderler kaydedilirken bir hata oluştu');
+            return false;
+        }
+    }
+
+    async function exportToWord() {
+        try {
+            // Önce kaydet
+            const saved = await saveAllUnplannedExpenses();
+            if (!saved) return;
+            
+            // Word export'u tetikle
+            window.location.href = `/Proposals/ExportCommercialToWord?id=${proposalId}`;
+        } catch (error) {
+            console.error('Error exporting to Word:', error);
+            showErrorMessage('Word dosyası oluşturulurken bir hata oluştu');
+        }
+    }
+
+    function showSuccessMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-success alert-dismissible fade show';
+        alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            <i class="fas fa-check-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        setTimeout(() => alertDiv.remove(), 5000);
+    }
+
+    function showErrorMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+        alertDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alertDiv.innerHTML = `
+            <i class="fas fa-exclamation-circle me-2"></i>${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        setTimeout(() => alertDiv.remove(), 5000);
+    }
+</script>
+        </div>
+    </div>
+</div>
+

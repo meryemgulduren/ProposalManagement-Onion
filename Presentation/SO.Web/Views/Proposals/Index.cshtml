@@ -1,0 +1,573 @@
+﻿@using System.Globalization
+@using SO.Application.DTOs.ProposalModule.Proposal
+@model SO.Application.Features.Queries.ProposalModule.Proposal.GetAllProposal.GetAllProposalQueryResponse
+
+@{
+    ViewData["Title"] = "Teklif Yönetimi";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="page-header fade-in" style="padding: 0.75rem 2rem; margin-bottom: 1.5rem;">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h2 class="h3 fw-bold mb-1" style="font-size: 1.5rem;">Teklif Yönetimi</h2>
+                <p class="text-muted mb-0" style="font-size: 0.8rem;">
+                    Tüm proje tekliflerinizi tek yerde oluşturun, yönetin ve takip edin
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="dropdown proposal-type-dropdown">
+                    <button class="btn btn-primary proposal-create-btn" type="button" id="proposalTypeDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-plus me-2"></i>
+                        Teklif Oluştur
+                        <i class="fas fa-chevron-down ms-2" style="font-size: 0.75rem;"></i>
+                    </button>
+                    <ul class="dropdown-menu proposal-dropdown-menu dropdown-menu-end" aria-labelledby="proposalTypeDropdown">
+                        <li>
+                            <a class="dropdown-item proposal-option" href="@Url.Action("Create", "Proposals")?type=commercial">
+                                <div class="d-flex align-items-center">
+                                    <div class="proposal-icon me-3">
+                                        <i class="fas fa-file-invoice"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold">Ticari Teklif</div>
+                                        <small class="text-muted">Standart müşteri teklifleri</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item proposal-option" href="@Url.Action("StartCorporate", "Proposals")">
+                                <div class="d-flex align-items-center">
+                                    <div class="proposal-icon me-3">
+                                        <i class="fas fa-building"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold">Kurumsal Teklif</div>
+                                        <small class="text-muted">Kurumsal proje teklifleri</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Container -->
+    <div id="alertContainer"></div>
+
+    <!-- Proposals Table -->
+    <div class="card">
+        <div class="card-header" style="padding: 0.75rem 1.25rem;">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h3 class="card-title mb-0 me-3" style="font-size: 1.1rem; font-weight: 600;">Teklif Listesi</h3>
+                <div class="d-flex flex-wrap gap-2 align-items-center flex-grow-1">
+                    <div style="width: 220px; flex-shrink: 0;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0" style="padding: 0.35rem 0.5rem;"><i class="fas fa-search text-muted" style="font-size: 0.75rem;"></i></span>
+                            <input type="text" class="form-control border-start-0" id="searchInput" placeholder="Ara..." style="font-size: 0.875rem;">
+                        </div>
+                    </div>
+                    <select class="form-select form-select-sm" id="statusFilter" style="width: 165px; flex-shrink: 0;">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="Draft">Taslak</option>
+                        <option value="Sent">Gönderildi</option>
+                        <option value="Approved">Onaylandı</option>
+                        <option value="Rejected">Reddedildi</option>
+                        <option value="Cancelled">İptal Edildi</option>
+                    </select>
+                    <select class="form-select form-select-sm" id="dateFilter" style="width: 165px; flex-shrink: 0;">
+                        <option value="">Tüm Zamanlar</option>
+                        <option value="today">Bugün</option>
+                        <option value="week">Bu Hafta</option>
+                        <option value="month">Bu Ay</option>
+                        <option value="quarter">Bu Çeyrek</option>
+                        <option value="year">Bu Yıl</option>
+                    </select>
+                    <button class="btn btn-outline-secondary btn-sm" id="clearFilters" style="white-space: nowrap; padding: 0.35rem 0.65rem;">
+                        <i class="fas fa-times" style="font-size: 0.75rem;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="proposalsTable" class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Proje Kodu</th>
+                            <th>Teklif Adı</th>
+                            <th>Müşteri</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                            <th class="text-center">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model?.Result is IEnumerable<ListProposal> serverProposals && serverProposals.Any())
+                        {
+                            var cultureInfo = CultureInfo.GetCultureInfo("tr-TR");
+                            foreach (var item in serverProposals)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <i class="fas fa-barcode text-dark me-2"></i>
+                                            <a asp-action="Preview"
+                                               asp-controller="Proposals"
+                                               asp-route-id="@item.Id"
+                                               class="fw-bold text-primary text-decoration-none">
+                                                <code class="text-primary fw-bold mb-0">
+                                                    @item.ProposalCode
+                                                </code>
+                                            </a>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <strong>@item.ProposalName</strong>
+                                    </td>
+                                    <td>
+                                        @item.CompanyName
+                                    </td>
+                                    <td>
+                                        @item.ProposalDate.ToString("dd.MM.yyyy", cultureInfo)
+                                    </td>
+                                    <td>@item.Status</td>
+                                    <td class="text-center">
+                                        <span class="text-muted small">JS işlemleri yükleniyor…</span>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Henüz teklif verisi yüklenmedi
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <small class="text-muted"><span id="showingCount">0</span> / <span id="totalCount">0</span> teklif gösteriliyor</small>
+                </div>
+                            <div class="col-md-6 text-md-end">
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-primary" id="prevPage">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" id="nextPage">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                @if (!ViewBag.IsAuthenticated)
+                {
+                    <div class="mt-2">
+                        <small class="text-muted">
+                            <i class="fas fa-eye me-1"></i>Sadece okuma modu
+                        </small>
+                    </div>
+                }
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state" style="display: none;">
+        <i class="fas fa-file-contract"></i>
+        <h3>Teklif Bulunamadı</h3>
+        <p>İlk proje teklifinizi oluşturarak başlayın</p>
+        @if (ViewBag.IsAuthenticated)
+        {
+            <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#proposalTypeModal">
+                <i class="fas fa-plus me-2"></i>İlk Teklifi Oluştur
+            </button>
+        }
+        else
+        {
+            <a href="@Url.Action("Login", "Account")" class="btn btn-primary btn-lg">
+                <i class="fas fa-sign-in-alt me-2"></i>Teklif Oluşturmak İçin Giriş Yap
+            </a>
+        }
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Yükleniyor...</span>
+        </div>
+    </div>
+</div>
+
+<!-- Proposal Type Selection Modal -->
+<div class="modal fade" id="proposalTypeModal" tabindex="-1" aria-labelledby="proposalTypeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="proposalTypeModalLabel">Hangi tür teklif oluşturmak istiyorsunuz?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-grid gap-3">
+                    <button type="button" class="btn btn-outline-primary" id="btnCorporateProposal">
+                        Kurumsal Teklif
+                    </button>
+                    <button type="button" class="btn btn-outline-success" id="btnCommercialProposal">
+                        Ticari Teklif
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+            </div>
+        </div>
+    </div>
+    </div>
+
+<!-- Proposal Details Modal -->
+<div class="modal fade" id="proposalDetailsModal" tabindex="-1" aria-labelledby="proposalDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="proposalDetailsModalLabel">
+                    <i class="fas fa-info-circle me-2 text-primary"></i>
+                    Teklif Detayları
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4 fw-bold">Teklif Adı:</dt>
+                            <dd class="col-sm-8" id="DetailsProposalName"></dd>
+                            
+                            <dt class="col-sm-4 fw-bold">Müşteri:</dt>
+                            <dd class="col-sm-8" id="DetailsCompanyName"></dd>
+                            
+                            <dt class="col-sm-4 fw-bold">Hazırlayan:</dt>
+                            <dd class="col-sm-8" id="DetailsPreparedBy"></dd>
+                            
+                            <dt class="col-sm-4 fw-bold">Teklif Tarihi:</dt>
+                            <dd class="col-sm-8" id="DetailsProposalDate"></dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-4 fw-bold">Durum:</dt>
+                            <dd class="col-sm-8" id="DetailsStatus"></dd>
+                            
+                            <dt class="col-sm-4 fw-bold">Proje Açıklaması:</dt>
+                            <dd class="col-sm-8" id="DetailsProjectDescription"></dd>
+                            
+                            <dt class="col-sm-4 fw-bold">İhtiyaç Beyanı:</dt>
+                            <dd class="col-sm-8" id="DetailsStatementOfNeed"></dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Kapat
+                </button>
+                @if (ViewBag.IsAuthenticated)
+                {
+                    <button type="button" class="btn btn-primary" id="editFromModal">
+                        <i class="fas fa-edit me-2"></i>Teklifi Düzenle
+                    </button>
+                }
+                else
+                {
+                    <a href="@Url.Action("Login", "Account")" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt me-2"></i>Düzenlemek İçin Giriş Yap
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteConfirmModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Silme Onayı
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">
+                    Bu teklifi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>İptal
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">
+                    <i class="fas fa-trash me-2"></i>Teklifi Sil
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* Düzenli sütun aralıkları - Accounts sayfasındaki gibi */
+        #proposalsTable thead th:nth-child(1) { width: 16%; } /* Proje Kodu */
+        #proposalsTable thead th:nth-child(2) { width: 20%; } /* Teklif Adı */
+        #proposalsTable thead th:nth-child(3) { width: 20%; } /* Müşteri */
+        #proposalsTable thead th:nth-child(4) { width: 12%; } /* Tarih */
+        #proposalsTable thead th:nth-child(5) { width: 15%; } /* Durum */
+        #proposalsTable thead th:nth-child(6) { width: 17%; } /* İşlemler */
+        
+        /* Teklif Adı, Müşteri ve Tarih sütunlarındaki ikonları gizle */
+        #proposalsTable tbody td:nth-child(2) i.fa-file-contract,
+        #proposalsTable tbody td:nth-child(3) i.fa-building,
+        #proposalsTable tbody td:nth-child(4) i.fa-calendar {
+            display: none !important;
+        }
+        
+        /* İkon kaldırıldıktan sonra gereksiz div'leri düzelt */
+        #proposalsTable tbody td:nth-child(2) .d-flex,
+        #proposalsTable tbody td:nth-child(3) .d-flex,
+        #proposalsTable tbody td:nth-child(4) .d-flex {
+            display: block !important;
+        }
+        
+        /* Durum dropdown küçült */
+        .status-dropdown {
+            font-size: 0.8rem !important;
+            padding: 0.2rem 0.4rem !important;
+            min-width: 110px !important;
+            max-width: 130px !important;
+        }
+        
+        /* İşlemler sütunundaki ikonları tam ortala */
+        #proposalsTable thead th:nth-child(6),
+        #proposalsTable tbody td:nth-child(6) {
+            text-align: center !important;
+        }
+        
+        /* İşlemler sütunundaki ikonları tam ortala - Accounts ve Addresses sayfalarındaki gibi */
+        #proposalsTable tbody td:nth-child(6) .action-buttons {
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            gap: 0.5rem !important;
+            margin: 0 auto !important;
+        }
+        
+        /* Buton boyutlarını artır */
+        #proposalsTable tbody td:nth-child(6) .action-buttons .btn {
+            padding: 0.4rem 0.6rem !important;
+            font-size: 0.9rem !important;
+            min-width: 36px !important;
+            height: 36px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        
+        /* İkon boyutlarını da artır */
+        #proposalsTable tbody td:nth-child(6) .action-buttons .btn i {
+            font-size: 0.95rem !important;
+        }
+        
+        /* Compact Filter Design in Card Header */
+        .card-header {
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .card-header .input-group-sm .form-control {
+            font-size: 0.875rem;
+            padding: 0.35rem 0.5rem;
+            border-left: none;
+        }
+        
+        .card-header .input-group-sm .form-select,
+        .card-header .input-group-sm .btn {
+            font-size: 0.875rem;
+            padding: 0.35rem 0.65rem;
+        }
+        
+        .card-header .input-group-text {
+            padding: 0.35rem 0.5rem;
+            background: white;
+            border-right: none;
+        }
+        
+        .card-header .form-control:focus,
+        .card-header .form-select:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+        }
+
+        
+        @@media (max-width: 768px) {
+            .card-header .d-flex.flex-wrap {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+            
+            .card-header .d-flex.flex-wrap > div,
+            .card-header select,
+            .card-header .input-group {
+                width: 100% !important;
+                min-width: 100% !important;
+            }
+        }
+        
+        /* Modern Proposal Type Dropdown */
+        .proposal-type-dropdown {
+            position: relative;
+        }
+        
+        .proposal-create-btn {
+            background: #1e293b;
+            border: none;
+            color: white;
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9375rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .proposal-create-btn:hover {
+            background: #334155;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+        
+        .proposal-create-btn:focus {
+            background: #334155;
+            color: white;
+            box-shadow: 0 0 0 3px rgba(30, 41, 59, 0.2);
+        }
+        
+        .proposal-dropdown-menu {
+            border: none !important;
+            border-radius: 12px !important;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15), 0 4px 10px rgba(0, 0, 0, 0.1) !important;
+            padding: 0.5rem !important;
+            margin-top: 0.5rem !important;
+            min-width: 240px !important;
+            background: white !important;
+            z-index: 9999 !important;
+        }
+        
+        .proposal-option {
+            padding: 0.875rem 1rem;
+            border-radius: 8px;
+            transition: all 0.15s ease;
+            text-decoration: none;
+            color: #1e293b;
+            display: block;
+        }
+        
+        .proposal-option:hover {
+            background: #f8fafc;
+            color: #1e293b;
+            transform: translateX(2px);
+        }
+        
+        .proposal-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            color: #475569;
+            transition: all 0.15s ease;
+        }
+        
+        .proposal-option:hover .proposal-icon {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+        
+        .proposal-option .fw-semibold {
+            font-size: 0.9375rem;
+            color: #1e293b;
+            margin-bottom: 0.125rem;
+        }
+        
+        .proposal-option small {
+            font-size: 0.8125rem;
+            color: #64748b;
+        }
+        
+        .dropdown-divider {
+            margin: 0.5rem 0;
+            border-color: #e2e8f0;
+        }
+        
+        @@media (max-width: 768px) {
+            .proposal-create-btn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .proposal-dropdown-menu {
+                width: 100%;
+                min-width: auto;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/js/proposals.js"></script>
+    <script>
+        (function () {
+            // Initialize dropdown with fixed positioning to appear above navbar
+            const dropdownElement = document.getElementById('proposalTypeDropdown');
+            if (dropdownElement) {
+                const dropdown = new bootstrap.Dropdown(dropdownElement, {
+                    popperConfig: {
+                        strategy: 'fixed',
+                        modifiers: [
+                            {
+                                name: 'preventOverflow',
+                                options: {
+                                    boundary: 'viewport'
+                                }
+                            },
+                            {
+                                name: 'offset',
+                                options: {
+                                    offset: [0, 8]
+                                }
+                            }
+                        ]
+                    }
+                });
+            }
+        })();
+    </script>
+}

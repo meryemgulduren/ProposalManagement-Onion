@@ -1,0 +1,104 @@
+@using SO.Application.Features.Queries.ProposalModule.Proposal.GetByIdProposal
+@model GetByIdProposalQueryResponse
+
+@{
+    var proposal = Model?.Result as SO.Application.DTOs.ProposalModule.Proposal.SingleProposal;
+}
+
+<div class="card shadow-sm mb-3 proposal-info-card">
+    <div class="card-body p-2">
+        <div class="row g-3">
+            <!-- Firma Adı -->
+            <div class="col-md-3">
+                <div class="info-item-compact">
+                    <span class="info-label-compact fw-bold">Firma Adı:</span>
+                    <span class="info-value-compact">@(proposal?.CompanyName ?? "Belirtilmemiş")</span>
+                </div>
+            </div>
+            
+            <!-- Proje Adı -->
+            <div class="col-md-3">
+                <div class="info-item-compact">
+                    <span class="info-label-compact fw-bold">Proje Adı:</span>
+                    <span class="info-value-compact">@(proposal?.ProposalName ?? "Belirtilmemiş")</span>
+                </div>
+            </div>
+            
+            <!-- Proje Kodu -->
+            <div class="col-md-3">
+                <div class="info-item-compact">
+                    <span class="info-label-compact fw-bold">Proje Kodu:</span>
+                    <span class="info-value-compact">@(proposal?.ProposalCode ?? "Belirtilmemiş")</span>
+                </div>
+            </div>
+            
+            <!-- Proje Sorumlusu -->
+            <div class="col-md-3">
+                <div class="info-item-compact">
+                    <span class="info-label-compact fw-bold">Sorumlu:</span>
+                    <span class="info-value-compact">@(proposal?.PreparedBy ?? "Belirtilmemiş")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .proposal-info-card {
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background-color: #ffffff;
+        font-size: 0.875rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .info-item-compact {
+        display: flex;
+        align-items: center;
+        padding: 8px 12px;
+        min-height: 32px;
+        border-right: 1px solid #f3f4f6;
+    }
+    
+    .info-item-compact:last-child {
+        border-right: none;
+    }
+    
+    .info-label-compact {
+        color: #374151;
+        font-size: 0.8rem;
+        margin-right: 8px;
+        white-space: nowrap;
+        font-weight: 600;
+        min-width: fit-content;
+    }
+    
+    .info-value-compact {
+        color: #6b7280;
+        font-size: 0.8rem;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 500;
+    }
+    
+    .info-value-compact:empty::after {
+        content: "Belirtilmemiş";
+        color: #9ca3af;
+        font-style: italic;
+        font-weight: 400;
+    }
+    
+    @@media (max-width: 768px) {
+        .info-item-compact {
+            border-right: none;
+            border-bottom: 1px solid #f3f4f6;
+            padding: 6px 0;
+        }
+        
+        .info-item-compact:last-child {
+            border-bottom: none;
+        }
+    }
+</style>

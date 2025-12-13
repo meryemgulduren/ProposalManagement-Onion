@@ -1,0 +1,106 @@
+@{
+    ViewData["Title"] = "Kurumsal Teklif - Kritik Başarı Faktörleri";
+    var proposalId = ViewBag.ProposalId as string;
+}
+
+<div class="container-fluid corporate-scope">
+    <div class="row g-4">
+        <div class="col-12 col-lg-3">
+            <partial name="CorporateStepsSidebar" />
+        </div>
+        <div class="col-12 col-lg-9">
+            <div class="card shadow-sm compact-card">
+                <div class="card-header">
+                    <h3 class="card-title mb-0">Kritik Başarı Faktörleri (CSF)</h3>
+                </div>
+                <div class="card-body">
+                    @Html.AntiForgeryToken()
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="csfTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:35%">Faktör</th>
+                                    <th>Açıklama</th>
+                                    <th style="width:80px" class="text-center">
+                                        <button type="button" class="btn btn-sm btn-primary" id="addRow">+</button>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex flex-wrap justify-content-between gap-2 mt-3">
+                        <div>
+                            <a asp-action="CorporateSuccessCriteria" asp-route-id="@proposalId" class="btn btn-outline-secondary">Geri</a>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-outline-success" href="@Url.Action("ExportCorporateToWord","Proposals")?id=@proposalId">Word Olarak İndir</a>
+                            <button type="button" id="saveBtn" class="btn btn-primary">Kaydet</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts{
+<script>
+    (function(){
+        const tbody = document.querySelector('#csfTable tbody');
+        function addRow(item = {factor:'', desc:''}){
+            const tr = document.createElement('tr');
+            tr.innerHTML = '<td><input type="text" class="form-control factor" placeholder="Faktör"/></td>'+
+                           '<td><input type="text" class="form-control desc" placeholder="Açıklama"/></td>'+
+                           '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove">x</button></td>';
+            tbody.appendChild(tr);
+            tr.querySelector('.factor').value = item.factor || '';
+            tr.querySelector('.desc').value = item.desc || '';
+        }
+        document.getElementById('addRow').addEventListener('click', ()=> addRow());
+        document.addEventListener('click', function(e){ if(e.target && e.target.classList.contains('remove')){ const tr=e.target.closest('tr'); if(tbody.querySelectorAll('tr').length>1){ tr.remove(); }}});
+
+        async function load(){
+            const id = '@proposalId';
+            const res = await fetch('@Url.Action("GetCriticalSuccessFactors","Proposals")?proposalId=' + encodeURIComponent(id));
+            const data = await res.json();
+            tbody.innerHTML = '';
+            if(data && data.success && data.data && Array.isArray(data.data.factors) && data.data.factors.length){
+                data.data.factors.forEach(x=> addRow({factor:x.factor, desc:x.description}));
+            } else { addRow(); }
+        }
+
+        async function save(){
+            const id = '@proposalId';
+            const payload = {
+                proposalId: id,
+                factors: Array.from(tbody.querySelectorAll('tr')).map(tr=>({
+                    factor: tr.querySelector('.factor').value,
+                    description: tr.querySelector('.desc').value
+                }))
+            };
+            const res = await fetch('@Url.Action("UpsertCriticalSuccessFactors","Proposals")',{
+                method:'POST',
+                headers:{'Content-Type':'application/json','RequestVerificationToken':document.querySelector('input[name="__RequestVerificationToken"]').value},
+                body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+            if(result && result.success){
+                if(window.setCorporateStepDone){ window.setCorporateStepDone(7); }
+                // Aynı sayfada kal: kısa bir bildirim gösterebiliriz
+                try { 
+                    const btn = document.getElementById('saveBtn');
+                    btn.classList.remove('btn-primary'); btn.classList.add('btn-success');
+                    btn.textContent = 'Kaydedildi';
+                    setTimeout(()=>{ btn.classList.remove('btn-success'); btn.classList.add('btn-primary'); btn.textContent='Kaydet'; }, 1500);
+                } catch(e) {}
+            } else { alert('Kaydetme sırasında hata oluştu'); }
+        }
+
+        document.getElementById('saveBtn').addEventListener('click', save);
+        load();
+    })();
+</script>
+}
+
+

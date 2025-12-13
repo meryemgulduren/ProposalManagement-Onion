@@ -1,0 +1,290 @@
+@{
+    var proposalIdValue = ViewBag.ProposalId ?? Context.Request.Query["id"].ToString();
+    Guid proposalIdGuid = Guid.Empty;
+    if (!string.IsNullOrEmpty(proposalIdValue))
+    {
+        Guid.TryParse(proposalIdValue, out proposalIdGuid);
+    }
+}
+@if (proposalIdGuid != Guid.Empty)
+{
+    @await Component.InvokeAsync("ProposalHeader", new { proposalId = proposalIdGuid })
+}
+
+<div class="card shadow-sm mb-3" style="background: #f8f9fa; border: 1px solid #e9ecef;">
+    <div class="card-body py-2 px-3">
+        <div class="d-flex align-items-center justify-content-between">
+            <strong style="font-size: 0.85rem; color: #495057;">Teklif Durumu:</strong>
+            <select id="statusDropdownCommercial" class="form-select form-select-sm" data-proposal-id="@(ViewBag.ProposalId ?? Context.Request.Query["id"])" style="min-width: 150px; border-radius: 8px; font-size: 0.85rem;">
+                <option value="1">Taslak</option>
+                <option value="2">Gönderildi</option>
+                <option value="3">Onaylandı</option>
+                <option value="4">Reddedildi</option>
+                <option value="5">İptal Edildi</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="stepper card shadow-sm sticky-top" style="top: 1rem;">
+    <div class="card-header text-white" style="background: #1a202c; color: #fff !important; padding: 0.75rem 1rem; min-height: 3rem; display: flex; align-items: center;">
+        <h6 class="mb-0 text-uppercase" style="font-size: 1.1rem; line-height: 1.2;">Teklif Adımları</h6>
+    </div>
+
+    <div class="list-group list-group-flush" style="overflow: visible !important;">
+
+        <a class="list-group-item d-flex align-items-center step status-1" href="@Url.Action("CommercialGeneral", "Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" style="padding: 1rem 1.2rem;">
+            <i class="far fa-circle me-3 text-muted icon" style="font-size: 1.1rem;"></i>
+            <div class="fw-semibold" style="font-size: 1rem;">Genel Tanım</div>
+        </a>
+
+        <a class="list-group-item d-flex align-items-center step status-2" href="@Url.Action("CommercialTrade", "Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" style="padding: 1rem 1.2rem;">
+            <i class="far fa-circle me-3 text-muted icon" style="font-size: 1.1rem;"></i>
+            <div class="fw-semibold" style="font-size: 1rem;">Ticari Bilgiler</div>
+        </a>
+
+        <a class="list-group-item d-flex align-items-center step status-3" href="@Url.Action("CommercialRisks", "Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" style="padding: 1rem 1.2rem;">
+            <i class="far fa-circle me-3 text-muted icon" style="font-size: 1.1rem;"></i>
+            <div class="fw-semibold" style="font-size: 1rem;">Riskler</div>
+        </a>
+
+        <div class="list-group-item step status-4 technical-section-parent p-0 forced-block" style="border: none; border-bottom: 1px solid #e5e7eb;">
+
+            <div class="d-flex align-items-center justify-content-between accordion-trigger w-100"
+                 style="padding: 1rem 1.2rem; cursor: pointer;">
+                <div class="d-flex align-items-center">
+                    <i class="far fa-circle me-3 text-muted icon" style="font-size: 1.1rem;"></i>
+                    <div class="fw-semibold" style="font-size: 1rem;">Teknik Bölüm</div>
+                </div>
+                <i class="fas fa-chevron-right text-muted chevron-icon" style="font-size: 0.8rem; transition: transform 0.3s;"></i>
+            </div>
+
+            <div class="technical-submenu bg-light w-100" style="clear: both;">
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "projelendirme" })" class="submenu-link">Projelendirme</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "pano-montaj" })" class="submenu-link">Pano ve Montajı</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "saha-montaj" })" class="submenu-link">Saha Montaj ve Kablolama</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "plc-hmi" })" class="submenu-link">PLC ve HMI Yazılımı</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "scada" })" class="submenu-link">SCADA Yazılımı</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "pc-yazilim" })" class="submenu-link">PC Yazılımı</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "mekanik" })" class="submenu-link">Mekanik İşler</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "egitim" })" class="submenu-link">Eğitim</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "dokumantasyon" })" class="submenu-link">Dokümantasyon</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "teklif-kapsami" })" class="submenu-link">Teklif Kapsamı</a>
+                <a href="@Url.Action("CommercialTechnicalSectionDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"], sectionType = "yuklenici-firma" })" class="submenu-link">Yüklenici Firma Gereksinimleri</a>
+            </div>
+        </div>
+
+        <a class="list-group-item d-flex align-items-center step status-5" href="@Url.Action("CommercialWorkPlanDetail", "Proposals", new { id = ViewBag.ProposalId ?? Context.Request.Query["id"] })" style="padding: 1rem 1.2rem;">
+            <i class="far fa-circle me-3 text-muted icon" style="font-size: 1.1rem;"></i>
+            <div class="fw-semibold" style="font-size: 1rem;">İş Planı</div>
+        </a>
+
+        <a class="list-group-item d-flex align-items-center step status-6" href="@Url.Action("CommercialExpenses", "Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" style="padding: 1rem 1.2rem;">
+            <i class="far fa-circle me-3 text-muted icon" style="font-size: 1.1rem;"></i>
+            <div class="fw-semibold" style="font-size: 1rem;">Kaynak Yönetimi</div>
+        </a>
+
+        <a class="list-group-item d-flex align-items-center step status-7" href="@Url.Action("CommercialSubcontractors", "Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" style="padding: 1rem 1.2rem;">
+            <i class="far fa-circle me-3 text-muted icon" style="font-size: 1.1rem;"></i>
+            <div class="fw-semibold" style="font-size: 1rem;">Taşeron Giderleri</div>
+        </a>
+
+        <a class="list-group-item d-flex align-items-center step status-8" href="@Url.Action("CommercialUnplannedExpenses", "Proposals")?id=@(ViewBag.ProposalId ?? Context.Request.Query["id"])" style="padding: 1rem 1.2rem;">
+            <i class="far fa-circle me-3 text-muted icon" style="font-size: 1.1rem;"></i>
+            <div class="fw-semibold" style="font-size: 1rem;">Plan Dışı Giderler</div>
+        </a>
+
+    </div>
+</div>
+
+<script>
+    // 1. Genel Fonksiyonlar (Active Step, LocalStorage vb.)
+    (function(){
+        var currentStep = parseInt('@(ViewBag.CurrentStep ?? 1)');
+        var pid = '@(ViewBag.ProposalId ?? "")';
+        if(!pid){
+            var el = document.getElementById('ProposalId');
+            if(el && el.value){ pid = el.value; }
+        }
+        if(!pid){
+            var q = new URLSearchParams(location.search);
+            pid = q.get('id') || '';
+        }
+
+        // Active Step Highlighting
+        if(!isNaN(currentStep)){
+            var activeStepRow = document.querySelector('.status-' + currentStep);
+            if(activeStepRow){
+                activeStepRow.classList.add('active');
+
+                // Eğer aktif adım bir accordion ise otomatik aç
+                if(activeStepRow.classList.contains('technical-section-parent') || activeStepRow.classList.contains('workplan-section-parent')){
+                   activeStepRow.classList.add('active-accordion');
+                } else {
+                    activeStepRow.style.backgroundColor = '#eef2ff';
+                    activeStepRow.style.color = '#1e40af';
+                }
+            }
+        }
+
+        // Tamamlananları İşaretle
+        try{
+            if(pid){
+                var saved = localStorage.getItem('commercialSteps:'+pid);
+                if(saved){
+                    var arr = JSON.parse(saved);
+                    if(Array.isArray(arr)){
+                        arr.forEach(function(i){
+                            var el = document.querySelector('.status-'+i+' .icon');
+                            var row = document.querySelector('.status-'+i);
+                            if(el){ el.classList.remove('fa-circle','text-muted'); el.classList.add('fa-check-circle','text-success'); }
+                            if(row){ row.classList.add('completed'); }
+                        });
+                    }
+                }
+            }
+        }catch(e){}
+    })();
+
+    window.setCommercialStepDone = function(stepIndex){
+        var el = document.querySelector('.status-' + stepIndex + ' .icon');
+        if(!el) return;
+        el.classList.remove('fa-circle','text-muted');
+        el.classList.add('fa-check-circle','text-success');
+        var row = document.querySelector('.status-' + stepIndex);
+        if(row){ row.classList.add('completed'); }
+
+        try{
+            var pid = '@(ViewBag.ProposalId ?? Context.Request.Query["id"])';
+            if(pid){
+                var key = 'commercialSteps:'+pid;
+                var arr = [];
+                var saved = localStorage.getItem(key);
+                if(saved){ arr = JSON.parse(saved) || []; }
+                if(arr.indexOf(stepIndex) === -1){ arr.push(stepIndex); }
+                localStorage.setItem(key, JSON.stringify(arr));
+            }
+        }catch(e){}
+    };
+
+    // 2. Accordion Logic (Tıklama ile Aç/Kapa)
+    document.addEventListener('DOMContentLoaded', function() {
+        const triggers = document.querySelectorAll('.accordion-trigger');
+        triggers.forEach(trigger => {
+            trigger.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const parent = this.closest('.list-group-item');
+                parent.classList.toggle('active-accordion');
+            });
+        });
+    });
+
+    // 3. Status Dropdown Logic
+    (function(){
+        var dropdown = document.getElementById('statusDropdownCommercial');
+        if(dropdown){
+            var proposalId = dropdown.getAttribute('data-proposal-id');
+            dropdown.addEventListener('change', function(){
+                var newStatus = this.value;
+                var originalValue = this.value;
+                this.disabled = true;
+
+                fetch('/Proposals/UpdateProposalStatus?proposalId=' + proposalId + '&status=' + newStatus, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if(data.success){
+                        alert('Durum başarıyla güncellendi!');
+                    } else {
+                        this.value = originalValue;
+                        alert('Hata: ' + (data.message || 'Bilinmeyen hata'));
+                    }
+                })
+                .catch(err => {
+                    this.value = originalValue;
+                    alert('Hata: ' + err.message);
+                })
+                .finally(() => {
+                    this.disabled = false;
+                });
+            });
+        }
+    })();
+</script>
+
+<style>
+    /* 1. Flex Yapısını Kökten Kırar: Her zaman alt alta dizer */
+    .forced-block,
+    .technical-section-parent,
+    .workplan-section-parent {
+        display: block !important;
+    }
+
+    /* 2. Alt Menü Görünümü ve Konumu */
+    .technical-submenu,
+    .workplan-submenu {
+        display: none; /* JS ile açılacak */
+        width: 100% !important;
+        background-color: #f8f9fa !important;
+        border-top: 1px solid #e9ecef !important;
+        box-sizing: border-box !important;
+        padding-bottom: 0.5rem;
+    }
+
+    /* JS active-accordion ekleyince görünür yap */
+    .technical-section-parent.active-accordion .technical-submenu,
+    .workplan-section-parent.active-accordion .workplan-submenu {
+        display: block !important;
+    }
+
+    /* 3. LİNKLERİN STİLİ (TIKLAMA SONRASI BOZULMAMASI İÇİN) */
+    /* :visited, :active, :focus hepsini kapsar */
+    .submenu-link,
+    .submenu-link:visited,
+    .submenu-link:active,
+    .submenu-link:focus,
+    .submenu-link:hover {
+        display: block !important; /* Yan yana gelmeyi engeller */
+        width: 100% !important;
+        text-align: left !important;
+        padding: 0.6rem 1rem 0.6rem 3rem !important; /* Girintiyi korur */
+        margin: 0 !important;
+        color: #555 !important; /* Rengi sabitler */
+        font-weight: 500 !important;
+        text-decoration: none !important;
+        background: transparent;
+        border-left: 3px solid transparent !important;
+        box-shadow: none !important;
+        outline: none !important;
+    }
+
+        /* 4. Mouse ile üzerine gelince */
+        .submenu-link:hover {
+            background-color: #e9ecef !important;
+            color: #1a202c !important;
+            border-left-color: #1a202c !important;
+        }
+
+        /* 5. Aktif Link (URL'deki sayfada ise) */
+        .submenu-link[href*="@(Context.Request.Path)"] {
+            background-color: #e3f2fd !important;
+            color: #0d6efd !important;
+            font-weight: bold !important;
+            border-left-color: #0d6efd !important;
+        }
+
+    /* Ok İkonu Dönüşü */
+    .chevron-icon {
+        transition: transform 0.3s ease;
+    }
+
+    .technical-section-parent.active-accordion .chevron-icon,
+    .workplan-section-parent.active-accordion .chevron-icon {
+        transform: rotate(90deg);
+    }
+</style>
+

@@ -1,0 +1,451 @@
+@* Süper Yönetici Paneli - Tüm sistem verilerini ve kullanıcı yönetimini gösterir *@
+@{
+    ViewData["Title"] = "Süper Yönetici Paneli";
+}
+
+<div class="container-fluid px-4">
+    <!-- Modern Minimal Header -->
+    <div class="dashboard-header mb-4" style="padding: 1.5rem 0;">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h3 fw-bold mb-1">Yönetim Paneli</h2>
+                <p class="text-muted mb-0" style="font-size: 0.9rem;">Sistem genel bakış ve yönetim</p>
+            </div>
+            <div class="header-badge">
+                <span class="badge-role">Süper Yönetici</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modern Statistics Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-xl-3 col-md-6">
+            <div class="modern-stat-card">
+                <div class="stat-icon-wrapper blue">
+                    <svg class="stat-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">@(ViewBag.TotalProposals ?? 0)</div>
+                    <div class="stat-label">Toplam Teklif</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="modern-stat-card">
+                <div class="stat-icon-wrapper green">
+                    <svg class="stat-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">@(ViewBag.TotalAccounts ?? 0)</div>
+                    <div class="stat-label">Toplam Müşteri</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="modern-stat-card">
+                <div class="stat-icon-wrapper purple">
+                    <svg class="stat-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">@(ViewBag.TotalUsers ?? 0)</div>
+                    <div class="stat-label">Toplam Kullanıcı</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="modern-stat-card">
+                <div class="stat-icon-wrapper orange">
+                    <svg class="stat-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">@(ViewBag.TotalAddresses ?? 0)</div>
+                    <div class="stat-label">Toplam Adres</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Statistics -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="modern-card-header">
+                    <h5 class="modern-card-title">Kullanıcı Dağılımı</h5>
+                </div>
+                <div class="modern-card-body">
+                    <div class="row g-4">
+                        <div class="col-md-3">
+                            <div class="user-stat-item">
+                                <div class="user-stat-number">@(ViewBag.SuperAdminUsers ?? 0)</div>
+                                <div class="user-stat-label">Süper Yöneticiler</div>
+                                <div class="user-stat-bar blue"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="user-stat-item">
+                                <div class="user-stat-number">@(ViewBag.AdminUsers ?? 0)</div>
+                                <div class="user-stat-label">Yöneticiler</div>
+                                <div class="user-stat-bar green"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="user-stat-item">
+                                <div class="user-stat-number">@(ViewBag.ManagerUsers ?? 0)</div>
+                                <div class="user-stat-label">Müdürler</div>
+                                <div class="user-stat-bar purple"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="user-stat-item">
+                                <div class="user-stat-number">@((ViewBag.TotalUsers ?? 0) - (ViewBag.SuperAdminUsers ?? 0) - (ViewBag.AdminUsers ?? 0) - (ViewBag.ManagerUsers ?? 0))</div>
+                                <div class="user-stat-label">Normal Kullanıcılar</div>
+                                <div class="user-stat-bar gray"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="modern-card">
+                <div class="modern-card-header">
+                    <h5 class="modern-card-title">Hızlı Erişim</h5>
+                </div>
+                <div class="modern-card-body">
+                    <div class="row g-3">
+                        <div class="col-lg-2 col-md-4 col-sm-6">
+                            <a asp-controller="SuperAdmin" asp-action="Proposals" class="quick-action-btn">
+                                <svg class="quick-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                <span>Teklifler</span>
+                            </a>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-6">
+                            <a asp-controller="SuperAdmin" asp-action="Accounts" class="quick-action-btn">
+                                <svg class="quick-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                                <span>Müşteriler</span>
+                            </a>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-6">
+                            <a asp-controller="SuperAdmin" asp-action="Addresses" class="quick-action-btn">
+                                <svg class="quick-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                                <span>Adresler</span>
+                            </a>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-6">
+                            <a asp-controller="SuperAdmin" asp-action="Users" class="quick-action-btn">
+                                <svg class="quick-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                                </svg>
+                                <span>Kullanıcılar</span>
+                            </a>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-6">
+                            <a asp-controller="SuperAdmin" asp-action="SystemSettings" class="quick-action-btn">
+                                <svg class="quick-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                                <span>Ayarlar</span>
+                            </a>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-6">
+                            <a asp-controller="Proposals" asp-action="Create" class="quick-action-btn primary">
+                                <svg class="quick-action-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                <span>Yeni Teklif</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Styles {
+    <style>
+        /* Modern Dashboard Styles */
+        body {
+            background: #f8f9fa;
+        }
+
+        /* Header */
+        .dashboard-header {
+            padding: 3rem 0 2rem;
+        }
+
+        .dashboard-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            letter-spacing: -0.5px;
+        }
+
+        .dashboard-subtitle {
+            font-size: 0.95rem;
+            color: #64748b;
+            font-weight: 400;
+        }
+
+        .badge-role {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            background: #f1f5f9;
+            color: #475569;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* Modern Statistics Cards */
+        .modern-stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.75rem;
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease;
+            border: 1px solid #f1f5f9;
+        }
+
+        .modern-stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-icon-wrapper {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .stat-icon-wrapper.blue {
+            background: #eff6ff;
+        }
+
+        .stat-icon-wrapper.green {
+            background: #f0fdf4;
+        }
+
+        .stat-icon-wrapper.purple {
+            background: #faf5ff;
+        }
+
+        .stat-icon-wrapper.orange {
+            background: #fff7ed;
+        }
+
+        .stat-icon {
+            width: 28px;
+            height: 28px;
+        }
+
+        .stat-icon-wrapper.blue .stat-icon {
+            color: #3b82f6;
+        }
+
+        .stat-icon-wrapper.green .stat-icon {
+            color: #10b981;
+        }
+
+        .stat-icon-wrapper.purple .stat-icon {
+            color: #8b5cf6;
+        }
+
+        .stat-icon-wrapper.orange .stat-icon {
+            color: #f59e0b;
+        }
+
+        .stat-content {
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            line-height: 1;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        /* Modern Card */
+        .modern-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid #f1f5f9;
+        }
+
+        .modern-card-header {
+            padding: 1.5rem 1.75rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .modern-card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin: 0;
+        }
+
+        .modern-card-body {
+            padding: 1.75rem;
+        }
+
+        /* User Statistics */
+        .user-stat-item {
+            padding: 1.5rem;
+            background: #f8f9fa;
+            border-radius: 12px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .user-stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 0.5rem;
+        }
+
+        .user-stat-label {
+            font-size: 0.875rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .user-stat-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+
+        .user-stat-bar.blue {
+            background: #3b82f6;
+        }
+
+        .user-stat-bar.green {
+            background: #10b981;
+        }
+
+        .user-stat-bar.purple {
+            background: #8b5cf6;
+        }
+
+        .user-stat-bar.gray {
+            background: #94a3b8;
+        }
+
+        /* Quick Actions */
+        .quick-action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 1rem;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #475569;
+            transition: all 0.2s ease;
+            gap: 0.75rem;
+            min-height: 110px;
+        }
+
+        .quick-action-btn:hover {
+            background: #f8f9fa;
+            border-color: #cbd5e1;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            color: #1e293b;
+        }
+
+        .quick-action-btn.primary {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+        }
+
+        .quick-action-btn.primary:hover {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: white;
+        }
+
+        .quick-action-icon {
+            width: 32px;
+            height: 32px;
+            stroke-width: 1.5;
+        }
+
+        .quick-action-btn span {
+            font-size: 0.875rem;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        /* Responsive */
+        @@media (max-width: 768px) {
+            .dashboard-title {
+                font-size: 1.5rem;
+            }
+
+            .modern-stat-card {
+                padding: 1.25rem;
+            }
+
+            .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .stat-icon-wrapper {
+                width: 48px;
+                height: 48px;
+            }
+
+            .stat-icon {
+                width: 24px;
+                height: 24px;
+            }
+        }
+    </style>
+}
