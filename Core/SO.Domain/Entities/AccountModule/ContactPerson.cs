@@ -21,4 +21,4 @@ namespace SO.Domain.Entities.AccountModule
         public virtual ICollection<Proposal> Proposals { get; set; } = new List<Proposal>();
     }
 }
-
+//testttt

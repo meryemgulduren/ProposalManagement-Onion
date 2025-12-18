@@ -4,23 +4,24 @@
     ViewData["Title"] = "All Proposals - SuperAdmin";
 }
 
-<div class="container-fluid">
+<div class="proposals-management-container">
     <!-- Page Header -->
-    <div class="d-sm-flex align-items-center justify-content-between mb-4">
-        <div>
-            <h1 class="h3 mb-0 text-gray-800">
-                <i class="fas fa-file-contract text-primary me-2"></i>
-                All Proposals
-            </h1>
-            <p class="mb-0 text-muted">Manage all project proposals across the system</p>
-        </div>
-        <div>
-            <button class="btn btn-primary" id="exportAllWordBtn">
-                <i class="fas fa-file-word me-2"></i>Export All to Word
-            </button>
-            <button class="btn btn-success" id="exportAllExcelBtn">
-                <i class="fas fa-file-excel me-2"></i>Export All to Excel
-            </button>
+    <div class="page-header-section">
+        <div class="header-content">
+            <div>
+                <h1 class="page-title">
+                    <i class="fas fa-file-contract me-2"></i>All Proposals
+                </h1>
+                <p class="page-subtitle">Manage all project proposals across the system</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn-export btn-export-word" id="exportAllWordBtn">
+                    <i class="fas fa-file-word me-2"></i>Export All to Word
+                </button>
+                <button class="btn-export btn-export-excel" id="exportAllExcelBtn">
+                    <i class="fas fa-file-excel me-2"></i>Export All to Excel
+                </button>
+            </div>
         </div>
     </div>
 
@@ -28,21 +29,21 @@
     <div id="alertContainer"></div>
 
     <!-- Filters Card -->
-    <div class="card shadow mb-4">
-        <div class="card-header py-3">
-            <h6 class="m-0 font-weight-bold text-primary">
+    <div class="filter-card">
+        <div class="filter-header">
+            <h2 class="filter-title">
                 <i class="fas fa-filter me-2"></i>Filters
-            </h6>
+            </h2>
         </div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label for="searchInput" class="form-label">Search</label>
-                    <input type="text" class="form-control" id="searchInput" placeholder="Search by name, company, or prepared by...">
+        <div class="filter-body">
+            <div class="filter-row">
+                <div class="filter-field">
+                    <label for="searchInput" class="filter-label">Search</label>
+                    <input type="text" class="filter-input" id="searchInput" placeholder="Search by name, company, or prepared by...">
                 </div>
-                <div class="col-md-3">
-                    <label for="statusFilter" class="form-label">Status</label>
-                    <select class="form-select" id="statusFilter">
+                <div class="filter-field">
+                    <label for="statusFilter" class="filter-label">Status</label>
+                    <select class="filter-select" id="statusFilter">
                         <option value="all">All Statuses</option>
                         <option value="Draft">Draft</option>
                         <option value="Active">Active</option>
@@ -50,19 +51,19 @@
                         <option value="Cancelled">Cancelled</option>
                     </select>
                 </div>
-                <div class="col-md-3">
-                    <label for="userFilter" class="form-label">Prepared By</label>
-                    <select class="form-select" id="userFilter">
+                <div class="filter-field">
+                    <label for="userFilter" class="filter-label">Prepared By</label>
+                    <select class="filter-select" id="userFilter">
                         <option value="all">All Users</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label">&nbsp;</label>
-                    <div class="d-grid gap-2">
-                        <button class="btn btn-primary" id="searchBtn">
+                <div class="filter-field filter-field-actions">
+                    <label class="filter-label">&nbsp;</label>
+                    <div class="filter-actions">
+                        <button class="btn-search" id="searchBtn">
                             <i class="fas fa-search me-1"></i>Search
                         </button>
-                        <button class="btn btn-secondary" id="clearFilters">
+                        <button class="btn-clear" id="clearFilters">
                             <i class="fas fa-times me-1"></i>Clear
                         </button>
                     </div>
@@ -71,18 +72,20 @@
         </div>
     </div>
 
-    <!-- Proposals Table -->
-    <div class="card shadow mb-4">
-        <div class="card-header py-3">
-            <h6 class="m-0 font-weight-bold text-primary">
-                <i class="fas fa-list me-2"></i>Proposal List
-                <span class="badge bg-primary ms-2" id="proposalCount">0</span>
-            </h6>
+    <!-- Proposals Table Card -->
+    <div class="table-card">
+        <div class="table-header">
+            <div class="table-header-content">
+                <h2 class="table-title">
+                    <i class="fas fa-list me-2"></i>Proposal List
+                </h2>
+                <span class="item-count-badge" id="proposalCount">0</span>
+            </div>
         </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table id="proposalsTable" class="table table-hover mb-0">
-                    <thead class="table-light">
+        <div class="table-body">
+            <div class="table-wrapper">
+                <table class="modern-table" id="proposalsTable">
+                    <thead>
                         <tr>
                             <th><i class="fas fa-file-signature me-2"></i>Proposal Name</th>
                             <th><i class="fas fa-building me-2"></i>Company Name</th>
@@ -100,8 +103,8 @@
             </div>
             
             <!-- Pagination -->
-            <nav aria-label="Proposals pagination">
-                <ul class="pagination justify-content-center" id="pagination">
+            <nav aria-label="Proposals pagination" class="pagination-wrapper">
+                <ul class="pagination-modern" id="pagination">
                     <!-- Pagination will be generated here -->
                 </ul>
             </nav>
@@ -109,10 +112,6 @@
     </div>
 </div>
 
-<!-- Alert Container -->
-<div id="alertContainer"></div>
-
-<!-- CSRF Token -->
 @Html.AntiForgeryToken()
 
 @section Scripts {
@@ -127,69 +126,436 @@
 }
 
 @section Styles {
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
     <style>
-        .table th {
-            background-color: #f8f9fc;
-            border-top: none;
+        /* === GLOBAL === */
+        body .main-content {
+            background: #F3F4F6 !important;
+        }
+        
+        .proposals-management-container {
+            background-color: #F3F4F6 !important;
+            min-height: calc(100vh - 140px);
+            padding: 1.5rem 1.25rem !important;
+            margin: 0 !important;
+            width: 100% !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        /* === PAGE HEADER === */
+        .page-header-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 0.375rem;
+        }
+        
+        .page-subtitle {
+            font-size: 0.875rem;
+            color: #6B7280;
+            margin: 0;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+        
+        .btn-export {
+            padding: 0.625rem 1.25rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .btn-export-word {
+            background: #8B5CF6;
+            color: #ffffff;
+        }
+        
+        .btn-export-word:hover {
+            background: #7C3AED;
+        }
+        
+        .btn-export-excel {
+            background: #10B981;
+            color: #ffffff;
+        }
+        
+        .btn-export-excel:hover {
+            background: #059669;
+        }
+        
+        /* === FILTER CARD === */
+        .filter-card {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            margin-bottom: 1.5rem;
+        }
+        
+        .filter-header {
+            background: #EFF6FF;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #E5E7EB;
+        }
+        
+        .filter-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1E40AF;
+            margin: 0;
+        }
+        
+        .filter-body {
+            padding: 1.25rem;
+        }
+        
+        .filter-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 1rem;
+            align-items: end;
+        }
+        
+        .filter-field {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .filter-field-actions {
+            align-items: flex-end;
+        }
+        
+        .filter-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .filter-label {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        
+        .filter-input,
+        .filter-select {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            color: #111827;
+            transition: border-color 0.2s ease;
+        }
+        
+        .filter-input:focus,
+        .filter-select:focus {
+            outline: none;
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .btn-search {
+            padding: 0.5rem 1rem;
+            background: #3B82F6;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        
+        .btn-search:hover {
+            background: #2563EB;
+        }
+        
+        .btn-clear {
+            padding: 0.5rem 1rem;
+            background: #6B7280;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        
+        .btn-clear:hover {
+            background: #4B5563;
+        }
+        
+        /* === TABLE CARD === */
+        .table-card {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+        
+        .table-header {
+            background: #EFF6FF;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #E5E7EB;
+        }
+        
+        .table-header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .table-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1E40AF;
+            margin: 0;
+        }
+        
+        .item-count-badge {
+            padding: 0.25rem 0.75rem;
+            background: #3B82F6;
+            color: #ffffff;
+            border-radius: 12px;
+            font-size: 0.75rem;
             font-weight: 600;
         }
         
-        .btn-group .btn {
-            margin-right: 2px;
+        .table-body {
+            padding: 1.25rem;
         }
         
-        .badge {
-            font-size: 0.75em;
+        /* === MODERN TABLE === */
+        .table-wrapper {
+            overflow-x: auto;
         }
         
-        .hover-lift:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
+        .modern-table {
+            width: 100%;
+            border-collapse: collapse;
         }
         
-        .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+        .modern-table thead {
+            background: #EFF6FF;
         }
         
-        .card-header h6 {
-            color: white !important;
-        }
-        
-        .form-label {
+        .modern-table th {
+            padding: 0.875rem 1rem;
+            text-align: left;
+            font-size: 0.8125rem;
             font-weight: 600;
-            color: #5a5c69;
+            color: #1E40AF;
+            border-bottom: 1px solid #E5E7EB;
+            white-space: nowrap;
         }
         
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .modern-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #F3F4F6;
+            font-size: 0.875rem;
+            color: #374151;
+        }
+        
+        .modern-table tbody tr:hover {
+            background: #F9FAFB;
+        }
+        
+        .modern-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        
+        /* === STATUS BADGE === */
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.625rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-draft {
+            background: #F3F4F6;
+            color: #374151;
+        }
+        
+        .status-active {
+            background: #D1FAE5;
+            color: #065F46;
+        }
+        
+        .status-completed {
+            background: #DBEAFE;
+            color: #1E40AF;
+        }
+        
+        .status-cancelled {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+        
+        /* === ACTION BUTTONS === */
+        .actions-group {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn-action {
+            padding: 0.375rem 0.625rem;
             border: none;
+            border-radius: 6px;
+            font-size: 0.8125rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
         
-        .btn-primary:hover {
-            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
-            transform: translateY(-1px);
+        .btn-edit {
+            background: #8B5CF6;
+            color: #ffffff;
         }
         
-        .btn-success {
-            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
-            border: none;
+        .btn-edit:hover {
+            background: #7C3AED;
         }
         
-        .btn-success:hover {
-            background: linear-gradient(135deg, #4a9a1f 0%, #96d4b7 100%);
-            transform: translateY(-1px);
+        .btn-view {
+            background: #14B8A6;
+            color: #ffffff;
         }
         
-        .btn-secondary {
-            background: linear-gradient(135deg, #bdc3c7 0%, #2c3e50 100%);
-            border: none;
+        .btn-view:hover {
+            background: #0D9488;
         }
         
-        .btn-secondary:hover {
-            background: linear-gradient(135deg, #a6acaf 0%, #1a252f 100%);
-            transform: translateY(-1px);
+        .btn-delete {
+            background: #EF4444;
+            color: #ffffff;
+        }
+        
+        .btn-delete:hover {
+            background: #DC2626;
+        }
+        
+        .btn-download-word {
+            background: #10B981;
+            color: #ffffff;
+        }
+        
+        .btn-download-word:hover {
+            background: #059669;
+        }
+        
+        .btn-download-excel {
+            background: #059669;
+            color: #ffffff;
+        }
+        
+        .btn-download-excel:hover {
+            background: #047857;
+        }
+        
+        /* === PAGINATION === */
+        .pagination-wrapper {
+            margin-top: 1.5rem;
+        }
+        
+        .pagination-modern {
+            display: flex;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .pagination-modern .page-item {
+            margin: 0;
+        }
+        
+        .pagination-modern .page-link {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 6px;
+            color: #374151;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        
+        .pagination-modern .page-link:hover {
+            background: #F3F4F6;
+            border-color: #9CA3AF;
+        }
+        
+        .pagination-modern .page-item.active .page-link {
+            background: #3B82F6;
+            border-color: #3B82F6;
+            color: #ffffff;
+        }
+        
+        /* === RESPONSIVE === */
+        @@media (max-width: 768px) {
+            .proposals-management-container {
+                padding: 1rem !important;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .header-actions {
+                width: 100%;
+                flex-direction: column;
+            }
+            
+            .btn-export {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .filter-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-actions {
+                width: 100%;
+                flex-direction: column;
+            }
+            
+            .btn-search,
+            .btn-clear {
+                width: 100%;
+            }
         }
     </style>
 }

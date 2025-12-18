@@ -3,117 +3,108 @@
     ViewData["Title"] = "Yönetici Paneli";
 }
 
-<div class="container-fluid">
+<div class="admin-dashboard-container">
     <!-- Page Header -->
-    <div class="page-header fade-in" style="padding: 1.5rem 2rem; margin-bottom: 1.5rem;">
-        <div class="row align-items-center">
-            <div class="col-12">
-                <h2 class="h3 fw-bold mb-1">
-                    <i class="fas fa-cog me-2 text-warning"></i>
-                    Yönetici Paneli
-                </h2>
-                <p class="text-muted mb-0" style="font-size: 0.9rem;">
-                    Sistem geneli görünüm - Tüm teklifler, müşteriler ve adresler
-                </p>
-            </div>
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h1 class="dashboard-title">
+                <i class="fas fa-cog me-2"></i>
+                Yönetici Paneli
+            </h1>
+            <p class="dashboard-subtitle">
+                Sistem geneli görünüm - Tüm teklifler, müşteriler ve adresler
+            </p>
         </div>
     </div>
 
     <!-- Statistics Cards -->
-    <div class="row g-4 mb-5 justify-content-center">
-        <div class="col-xl-3 col-md-6">
-            <div class="card stat-card bg-gradient-danger text-white hover-lift">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="stat-icon me-3">
-                            <i class="fas fa-file-contract fa-2x"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h3 class="stat-number mb-1">@(ViewBag.TotalProposals ?? 0)</h3>
-                            <p class="stat-label mb-0 opacity-75">Toplam Teklif</p>
-                        </div>
-                    </div>
+    <div class="stats-grid">
+        <div class="stat-card stat-card-blue">
+            <div class="stat-card-content">
+                <div class="stat-icon-wrapper stat-icon-blue">
+                    <i class="fas fa-file-contract"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value">@(ViewBag.TotalProposals ?? 0)</div>
+                    <div class="stat-label">Toplam Teklif</div>
                 </div>
             </div>
         </div>
         
-        <div class="col-xl-3 col-md-6">
-            <div class="card stat-card bg-gradient-warning text-white hover-lift">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="stat-icon me-3">
-                            <i class="fas fa-users fa-2x"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h3 class="stat-number mb-1">@(ViewBag.TotalAccounts ?? 0)</h3>
-                            <p class="stat-label mb-0 opacity-75">Toplam Müşteri</p>
-                        </div>
-                    </div>
+        <div class="stat-card stat-card-green">
+            <div class="stat-card-content">
+                <div class="stat-icon-wrapper stat-icon-green">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value">@(ViewBag.TotalAccounts ?? 0)</div>
+                    <div class="stat-label">Toplam Müşteri</div>
                 </div>
             </div>
         </div>
         
-        <div class="col-xl-3 col-md-6">
-            <div class="card stat-card bg-gradient-info text-white hover-lift">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="stat-icon me-3">
-                            <i class="fas fa-map-marker-alt fa-2x"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h3 class="stat-number mb-1">@(ViewBag.TotalAddresses ?? 0)</h3>
-                            <p class="stat-label mb-0 opacity-75">Toplam Adres</p>
-                        </div>
-                    </div>
+        <div class="stat-card stat-card-purple">
+            <div class="stat-card-content">
+                <div class="stat-icon-wrapper stat-icon-purple">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value">@(ViewBag.TotalAddresses ?? 0)</div>
+                    <div class="stat-label">Toplam Adres</div>
                 </div>
             </div>
         </div>
-        
     </div>
 
     <!-- Quick Actions -->
-    <div class="row g-4 mb-5">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-bolt me-2"></i>Hızlı İşlemler
-                    </h5>
+    <div class="quick-actions-section">
+        <div class="section-header">
+            <h2 class="section-title">
+                <i class="fas fa-bolt me-2"></i>Hızlı Erişim
+            </h2>
+        </div>
+        <div class="quick-actions-grid">
+            <a asp-controller="Admin" asp-action="Proposals" class="action-card action-card-blue">
+                <div class="action-card-icon">
+                    <i class="fas fa-file-contract"></i>
                 </div>
-                <div class="card-body">
-                    <div class="row g-3 justify-content-center">
-                        <div class="col-md-3">
-                            <a asp-controller="Admin" asp-action="Proposals" class="btn btn-outline-primary w-100 h-100 d-flex flex-column align-items-center justify-content-center py-4">
-                                <i class="fas fa-file-contract fa-2x mb-2"></i>
-                                <span>Tüm Teklifleri Görüntüle</span>
-                            </a>
-                        </div>
-                        <div class="col-md-3">
-                            <a asp-controller="Admin" asp-action="Accounts" class="btn btn-outline-success w-100 h-100 d-flex flex-column align-items-center justify-content-center py-4">
-                                <i class="fas fa-users fa-2x mb-2"></i>
-                                <span>Tüm Müşterileri Görüntüle</span>
-                            </a>
-                        </div>
-                        <div class="col-md-3">
-                            <a asp-controller="Admin" asp-action="Addresses" class="btn btn-outline-info w-100 h-100 d-flex flex-column align-items-center justify-content-center py-4">
-                                <i class="fas fa-map-marker-alt fa-2x mb-2"></i>
-                                <span>Tüm Adresleri Görüntüle</span>
-                            </a>
-                        </div>
-                    </div>
+                <div class="action-card-content">
+                    <h3 class="action-card-title">Teklifler</h3>
+                    <p class="action-card-description">Tüm teklifleri görüntüle ve yönet</p>
                 </div>
-            </div>
+            </a>
+            
+            <a asp-controller="Admin" asp-action="Accounts" class="action-card action-card-green">
+                <div class="action-card-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="action-card-content">
+                    <h3 class="action-card-title">Müşteriler</h3>
+                    <p class="action-card-description">Tüm müşterileri görüntüle ve yönet</p>
+                </div>
+            </a>
+            
+            <a asp-controller="Admin" asp-action="Addresses" class="action-card action-card-purple">
+                <div class="action-card-icon">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="action-card-content">
+                    <h3 class="action-card-title">Adresler</h3>
+                    <p class="action-card-description">Tüm adresleri görüntüle ve yönet</p>
+                </div>
+            </a>
         </div>
     </div>
 
     <!-- Admin Notice -->
-    <div class="row">
-        <div class="col-12">
-            <div class="alert alert-info" role="alert">
-                <h4 class="alert-heading">
-                    <i class="fas fa-info-circle me-2"></i>Yönetici Paneli
-                </h4>
-                <p class="mb-0">
+    <div class="info-section">
+        <div class="info-card">
+            <div class="info-icon">
+                <i class="fas fa-info-circle"></i>
+            </div>
+            <div class="info-content">
+                <h3 class="info-title">Yönetici Paneli</h3>
+                <p class="info-text">
                     Tüm sistem verilerine erişim ile yönetici paneline bakıyorsunuz. 
                     Tüm sistemdeki teklifleri, müşterileri ve adresleri yönetmek için yukarıdaki hızlı işlemleri kullanın.
                 </p>
@@ -122,39 +113,343 @@
     </div>
 </div>
 @section Styles {
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
     <style>
+        /* === GLOBAL THEME === */
+        /* Override main-content background for Admin Dashboard */
+        body .main-content {
+            background: #F3F4F6 !important;
+        }
+        
+        .admin-dashboard-container {
+            background-color: #F3F4F6 !important;
+            min-height: calc(100vh - 140px);
+            padding: 2rem 1.5rem !important;
+            margin: 0 !important;
+            width: 100% !important;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* === DASHBOARD HEADER === */
+        .dashboard-header {
+            margin-bottom: 2.5rem;
+        }
+        
+        .header-content {
+            padding: 0;
+        }
+        
+        .dashboard-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+        
+        .dashboard-subtitle {
+            font-size: 1rem;
+            color: #6B7280;
+            margin: 0;
+        }
+        
+        /* === STATISTICS CARDS === */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
         .stat-card {
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
+            background: #ffffff !important;
+            border-radius: 16px !important;
+            padding: 1.75rem !important;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            border: 1px solid #E5E7EB !important;
         }
         
         .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         }
         
-        .stat-number {
+        .stat-card-content {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+        
+        .stat-icon-wrapper {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            flex-shrink: 0;
+        }
+        
+        .stat-icon-blue {
+            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+            color: #ffffff;
+        }
+        
+        .stat-icon-green {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: #ffffff;
+        }
+        
+        .stat-icon-purple {
+            background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+            color: #ffffff;
+        }
+        
+        .stat-info {
+            flex: 1;
+        }
+        
+        .stat-value {
             font-size: 2.5rem;
             font-weight: 700;
+            color: #111827;
+            line-height: 1.2;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.02em;
         }
         
-        .page-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 2rem 0;
+        .stat-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #6B7280;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        /* === QUICK ACTIONS SECTION === */
+        .quick-actions-section {
+            margin-bottom: 3rem;
+        }
+        
+        .section-header {
+            margin-bottom: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #111827;
+            margin: 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section-title i {
+            color: #6B7280;
+        }
+        
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .action-card {
+            background: #ffffff !important;
+            border-radius: 16px !important;
+            padding: 2rem !important;
+            text-decoration: none !important;
+            color: inherit !important;
+            border: 1px solid #E5E7EB !important;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            text-align: center !important;
+            position: relative !important;
+            overflow: hidden !important;
+        }
+        
+        .action-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 0;
+        }
+        
+        .action-card-blue::before {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(37, 99, 235, 0.05) 100%);
+        }
+        
+        .action-card-green::before {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(5, 150, 105, 0.05) 100%);
+        }
+        
+        .action-card-purple::before {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.05) 0%, rgba(124, 58, 237, 0.05) 100%);
+        }
+        
+        .action-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-color: #D1D5DB;
+        }
+        
+        .action-card:hover::before {
+            opacity: 1;
+        }
+        
+        .action-card-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 1.25rem;
+            position: relative;
+            z-index: 1;
+            transition: transform 0.3s ease;
+        }
+        
+        .action-card-blue .action-card-icon {
+            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+            color: #ffffff;
+        }
+        
+        .action-card-green .action-card-icon {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: #ffffff;
+        }
+        
+        .action-card-purple .action-card-icon {
+            background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+            color: #ffffff;
+        }
+        
+        .action-card:hover .action-card-icon {
+            transform: scale(1.05);
+        }
+        
+        .action-card-content {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .action-card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 0.5rem;
+        }
+        
+        .action-card-description {
+            font-size: 0.875rem;
+            color: #6B7280;
+            margin: 0;
+            line-height: 1.5;
+        }
+        
+        /* === INFO SECTION === */
+        .info-section {
             margin-bottom: 2rem;
-            border-radius: 15px;
         }
         
-        .fade-in {
-            animation: fadeIn 0.6s ease-in;
+        .info-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            display: flex;
+            gap: 1.25rem;
+            align-items: flex-start;
         }
         
-        @@keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+        .info-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+        
+        .info-content {
+            flex: 1;
+        }
+        
+        .info-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 0.5rem;
+        }
+        
+        .info-text {
+            font-size: 0.9375rem;
+            color: #6B7280;
+            line-height: 1.6;
+            margin: 0;
+        }
+        
+        /* === RESPONSIVE === */
+        @@ media (max-width: 768px) {
+            .admin-dashboard-container {
+                padding: 1.5rem 1rem;
+            }
+            
+            .stats-grid,
+            .quick-actions-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stat-value {
+                font-size: 2rem;
+            }
+            
+            .dashboard-title {
+                font-size: 1.75rem;
+            }
+        }
+        
+        /* === ANIMATIONS === */
+        .stat-card,
+        .action-card,
+        .info-card {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        
+        @@ keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
     </style>
 }
